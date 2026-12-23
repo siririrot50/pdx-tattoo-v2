@@ -341,10 +341,19 @@
     .ov-bar > span {
       display: block;
       height: 100%;
-      width: 0%;
+      width: 42%;
       border-radius: 999px;
       background: #38bdf8;
       transition: width 0.2s ease-out;
+    }
+    .ov-bar.indet > span {
+      width: 42%;
+      animation: ovSlide 1.25s ease-in-out infinite;
+      will-change: transform;
+    }
+    @keyframes ovSlide {
+      0% { transform: translateX(-110%); }
+      100% { transform: translateX(260%); }
     }
     .ov-label {
       font-size: 14px;
@@ -1020,7 +1029,7 @@
       }
 
       if (state.processingKey === slot.key) {
-        showOverlay(state.processingText || "กำลังตัดพื้นหลัง...", state.processingPct ?? 1, state.processingEta || "");
+        showOverlay(state.processingText || "กำลังตัดพื้นหลัง (ประมาณ 10–20 วินาที อย่าปิดหน้าจอ)", state.processingPct ?? null, state.processingEta || "");
       }
       renderBottomBar();
     }
@@ -1031,7 +1040,7 @@
       if (!ov) {
         ov = document.createElement("div");
         ov.className = "overlay";
-        ov.innerHTML = `<div class="spinner"></div><div class="ov-pct">1%</div><div class="ov-bar"><span></span></div><div class="ov-label"></div><div class="ov-eta"></div>`;
+        ov.innerHTML = `<div class="spinner"></div><div class="ov-pct"></div><div class="ov-bar indet"><span></span></div><div class="ov-label"></div><div class="ov-eta"></div>`;
         box.appendChild(ov);
       }
       const pVal = (pct === null || Number.isNaN(pct)) ? null : Math.max(1, Math.min(100, Math.round(pct)));
@@ -1042,12 +1051,13 @@
       const etaEl = ov.querySelector(".ov-eta");
       if (pVal !== null) {
         pctEl.style.display = "block";
-        barEl.style.display = "block";
         pctEl.textContent = `${pVal}%`;
+        barEl.classList.remove("indet");
         barFill.style.width = `${pVal}%`;
       } else {
         pctEl.style.display = "none";
-        barEl.style.display = "none";
+        barEl.classList.add("indet");
+        barFill.style.width = "";
       }
       lblEl.textContent = text;
       etaEl.textContent = etaText || "";
@@ -1104,7 +1114,7 @@
       aiPreloaded = true;
       setTimeout(async () => {
         if (typeof window.imglyPreload === "function") {
-          try { await window.imglyPreload({ model: AI_MODEL, proxyToWorker: true }); } catch (_) {}
+          try { await window.imglyPreload({ model: AI_MODEL, proxyToWorker: false }); } catch (_) {}
         }
       }, 300);
     }
@@ -1125,107 +1135,44 @@
       return task;
     }
 
-    function fmtEta(sec) {
-      const s = Math.max(1, Math.ceil(sec));
-      return s >= 60 ? `เหลือประมาณ ${Math.floor(s / 60)} นาที ${s % 60} วินาที` : `เหลือประมาณ ${s} วินาที`;
-    }
-
-    function updateAiProgress(slotKey, text, pct = null, etaText = null) {
+    function updateAiProgress(slotKey, text, pct = null, etaText = "") {
       if (state.processingKey === slotKey) {
         state.processingText = text;
-        if (pct !== null) state.processingPct = Math.max(1, pct);
-        if (etaText !== null) state.processingEta = etaText;
+        state.processingPct = pct;
+        state.processingEta = etaText;
       }
       if (SLOTS[state.activeIdx].key === slotKey) {
-        showOverlay(text, pct ?? state.processingPct ?? 1, etaText ?? state.processingEta ?? "");
+        showOverlay(text, pct, etaText);
       }
     }
 
     async function runRemoveBg(sourceCanvas, slotKey) {
       activeAiSlotKey = slotKey;
-      const startedAt = Date.now();
-      // Estimate duration using previous measured cut speed on this device (default 10s)
-      let estMs = 10000;
+      const CUT_MSG = "กำลังตัดพื้นหลัง (ประมาณ 10–20 วินาที อย่าปิดหน้าจอ)";
+      updateAiProgress(slotKey, CUT_MSG, null, "");
       try {
-        const saved = Number(localStorage.getItem("pdx_last_ai_ms"));
-        if (saved >= 2500 && saved <= 45000) estMs = saved;
-      } catch (_) {}
-
-      let simPct = 1;
-      let inFetch = false;
-      let fetchStart = 0;
-      let simTimer = null;
-
-      updateAiProgress(slotKey, "กำลังเริ่มตัดพื้นหลัง...", 1, fmtEta(estMs / 1000));
-
-      const startSim = () => {
-        if (simTimer) return;
-        simTimer = setInterval(() => {
-          if (inFetch || activeAiSlotKey !== slotKey) return;
-          const elapsed = Date.now() - startedAt;
-          const ratio = elapsed / estMs;
-          // Smooth real-time curve starting at 1%, asymptotic up to 96%
-          const targetPct = ratio < 0.85
-            ? 1 + ratio * 92
-            : 79.2 + (1 - Math.exp(-(ratio - 0.85) * 1.4)) * 17;
-          simPct = Math.max(simPct, Math.min(96, targetPct));
-          const remSec = ratio < 0.92
-            ? Math.max(1, (estMs - elapsed) / 1000)
-            : 2;
-          const etaLabel = ratio >= 1.15 ? "ใกล้เสร็จแล้ว รอสักครู่..." : fmtEta(remSec);
-          updateAiProgress(slotKey, "กำลังตัดพื้นหลัง...", simPct, etaLabel);
-        }, 120);
-      };
-
-      try {
-        startSim();
         const removeBg = await waitForImgly();
         if (!removeBg) return null;
         const inputBlob = await new Promise((res) => sourceCanvas.toBlob(res, "image/png"));
-        const runInference = (useWorker) => removeBg(inputBlob, {
+        const resultBlob = await removeBg(inputBlob, {
           model: AI_MODEL,
-          proxyToWorker: useWorker,
+          proxyToWorker: false,
           output: { format: "image/png", quality: 1 },
           progress: (key, cur, tot) => {
             const target = activeAiSlotKey;
             if (!target) return;
             if (key.includes("fetch") && tot) {
-              if (!inFetch) fetchStart = Date.now();
-              inFetch = true;
               const pct = Math.max(1, Math.min(100, Math.round((cur / tot) * 100)));
-              const el = (Date.now() - fetchStart) / 1000;
-              const eta = (pct >= 5 && pct < 100 && el > 0.3)
-                ? fmtEta((el / pct) * (100 - pct) + estMs / 1000)
-                : "กำลังโหลดโมเดล AI ครั้งแรก...";
-              updateAiProgress(target, "กำลังโหลดโมเดล AI ครั้งแรก...", pct, eta);
-              if (pct >= 100) {
-                inFetch = false;
-                simPct = Math.max(simPct, 10);
-                updateAiProgress(target, "กำลังตัดพื้นหลัง...", simPct, fmtEta(estMs / 1000));
+              if (pct < 100) {
+                updateAiProgress(target, "กำลังโหลดโมเดล AI ครั้งแรก...", pct, "");
+              } else {
+                updateAiProgress(target, CUT_MSG, null, "");
               }
             } else {
-              inFetch = false;
-              if (tot && cur > 0 && cur < tot) {
-                const realPct = Math.max(1, Math.round((cur / tot) * 100));
-                simPct = Math.max(simPct, realPct);
-              }
+              updateAiProgress(target, CUT_MSG, null, "");
             }
           }
         });
-        let resultBlob;
-        try {
-          resultBlob = await runInference(true);
-        } catch (workerErr) {
-          console.warn("Worker fallback to main thread:", workerErr);
-          resultBlob = await runInference(false);
-        }
-        try {
-          const totalCutMs = Date.now() - startedAt;
-          if (!inFetch && totalCutMs >= 2000 && totalCutMs <= 45000) {
-            localStorage.setItem("pdx_last_ai_ms", String(Math.round(totalCutMs)));
-          }
-        } catch (_) {}
-        updateAiProgress(slotKey, "กำลังตกแต่งพื้นหลังสีขาว...", 98, "เหลือประมาณ 1 วินาที");
 
         const url = URL.createObjectURL(resultBlob);
         const cutImg = await new Promise((resolve, reject) => {
@@ -1288,7 +1235,6 @@
         console.warn("BG removal error:", err);
         return null;
       } finally {
-        if (simTimer) { clearInterval(simTimer); simTimer = null; }
         if (activeAiSlotKey === slotKey) activeAiSlotKey = null;
       }
     }
