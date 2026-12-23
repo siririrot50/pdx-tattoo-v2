@@ -351,6 +351,13 @@
       font-weight: 500;
       color: #e2ecf8;
     }
+    .ov-eta {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #93c5fd;
+      font-variant-numeric: tabular-nums;
+      min-height: 18px;
+    }
     .spinner {
       width: 34px;
       height: 34px;
@@ -469,6 +476,59 @@
     .prog-f { height: 100%; width: 0%; background: var(--navy); transition: width 0.25s; }
 
     /* Success */
+    .dl-box {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 14px;
+      background: #f5f8fc;
+      border: 1px solid var(--border);
+      text-align: left;
+    }
+    .dl-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--navy);
+      margin-bottom: 8px;
+      text-align: center;
+    }
+    .dl-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .dl-pill {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--navy);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 4px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .dl-pill:active { transform: scale(0.97); background: var(--navy-soft); }
+    .dl-all {
+      width: 100%;
+      min-height: 44px;
+      border: 1.5px solid var(--navy);
+      background: #fff;
+      color: var(--navy);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+    .dl-all:active { transform: scale(0.985); background: var(--navy-soft); }
+    .dl-hint {
+      font-size: 11.5px;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 6px;
+    }
     .ok-box { text-align: center; padding: 10px 4px; }
     .ok-circle {
       width: 68px;
@@ -710,6 +770,16 @@
       <h2>ตรวจสอบก่อนส่ง (แตะรูปเพื่อขยาย)</h2>
       <div class="meta-box" id="reviewMeta"></div>
       <div class="rgrid" id="reviewGrid"></div>
+      <div class="dl-box" id="dlBoxReview">
+        <div class="dl-title">บันทึกรูปที่แต่งแล้วเก็บไว้ในเครื่อง (4 มุม)</div>
+        <div class="dl-grid">
+          <button type="button" class="dl-pill" data-dl="front">⬇ หน้า</button>
+          <button type="button" class="dl-pill" data-dl="back">⬇ หลัง</button>
+          <button type="button" class="dl-pill" data-dl="left">⬇ ซ้าย</button>
+          <button type="button" class="dl-pill" data-dl="right">⬇ ขวา</button>
+        </div>
+        <button type="button" class="dl-all" id="dlAllReviewBtn">บันทึกรูปทั้ง 4 มุมลงเครื่อง</button>
+      </div>
 
       <div class="prog hidden" id="progWrap">
         <div class="prog-l">
@@ -728,6 +798,17 @@
         <h2 style="margin-bottom:4px;font-size:20px;">ส่งภาพถ่ายเรียบร้อยแล้ว</h2>
         <div style="font-size:13.5px;color:var(--muted);">กรุณาแคปหน้าจอนี้เก็บไว้เป็นหลักฐาน</div>
         <div class="receipt" id="receiptBox"></div>
+        <div class="dl-box" id="dlBoxDone" style="margin-bottom:12px;">
+          <div class="dl-title">บันทึกรูปที่แต่งแล้วเก็บไว้เป็นหลักฐาน</div>
+          <div class="dl-grid">
+            <button type="button" class="dl-pill" data-dl="front">⬇ หน้า</button>
+            <button type="button" class="dl-pill" data-dl="back">⬇ หลัง</button>
+            <button type="button" class="dl-pill" data-dl="left">⬇ ซ้าย</button>
+            <button type="button" class="dl-pill" data-dl="right">⬇ ขวา</button>
+          </div>
+          <button type="button" class="dl-all" id="dlAllDoneBtn">บันทึกรูปทั้ง 4 มุมลงเครื่อง</button>
+          <div class="dl-hint">iPhone หากกดแล้วไม่โหลดอัตโนมัติ แตะค้างที่รูปในหน้าตรวจสอบแล้วเลือก “บันทึกรูปภาพ”</div>
+        </div>
         <button type="button" class="btn btn-secondary" id="startOverBtn" style="width:100%;">ส่งข้อมูลกำลังพลท่านถัดไป</button>
       </div>
     </section>
@@ -939,25 +1020,26 @@
       }
 
       if (state.processingKey === slot.key) {
-        showOverlay(state.processingText || "กำลังตัดพื้นหลัง...", state.processingPct ?? 0);
+        showOverlay(state.processingText || "กำลังตัดพื้นหลัง...", state.processingPct ?? 1, state.processingEta || "");
       }
       renderBottomBar();
     }
 
-    function showOverlay(text, pct = null) {
+    function showOverlay(text, pct = null, etaText = "") {
       const box = $("previewBox");
       let ov = box.querySelector(".overlay");
       if (!ov) {
         ov = document.createElement("div");
         ov.className = "overlay";
-        ov.innerHTML = `<div class="spinner"></div><div class="ov-pct">0%</div><div class="ov-bar"><span></span></div><div class="ov-label"></div>`;
+        ov.innerHTML = `<div class="spinner"></div><div class="ov-pct">1%</div><div class="ov-bar"><span></span></div><div class="ov-label"></div><div class="ov-eta"></div>`;
         box.appendChild(ov);
       }
-      const pVal = (pct === null || Number.isNaN(pct)) ? null : Math.max(0, Math.min(100, Math.round(pct)));
+      const pVal = (pct === null || Number.isNaN(pct)) ? null : Math.max(1, Math.min(100, Math.round(pct)));
       const pctEl = ov.querySelector(".ov-pct");
       const barEl = ov.querySelector(".ov-bar");
       const barFill = ov.querySelector(".ov-bar > span");
       const lblEl = ov.querySelector(".ov-label");
+      const etaEl = ov.querySelector(".ov-eta");
       if (pVal !== null) {
         pctEl.style.display = "block";
         barEl.style.display = "block";
@@ -968,6 +1050,7 @@
         barEl.style.display = "none";
       }
       lblEl.textContent = text;
+      etaEl.textContent = etaText || "";
     }
     function hideOverlay() {
       const ov = $("previewBox").querySelector(".overlay");
@@ -1042,35 +1125,63 @@
       return task;
     }
 
-    function updateAiProgress(slotKey, text, pct = null) {
+    function fmtEta(sec) {
+      const s = Math.max(1, Math.ceil(sec));
+      return s >= 60 ? `เหลือประมาณ ${Math.floor(s / 60)} นาที ${s % 60} วินาที` : `เหลือประมาณ ${s} วินาที`;
+    }
+
+    function updateAiProgress(slotKey, text, pct = null, etaText = null) {
       if (state.processingKey === slotKey) {
         state.processingText = text;
-        if (pct !== null) state.processingPct = pct;
+        if (pct !== null) state.processingPct = Math.max(1, pct);
+        if (etaText !== null) state.processingEta = etaText;
       }
-      if (SLOTS[state.activeIdx].key === slotKey) showOverlay(text, pct ?? state.processingPct ?? 0);
+      if (SLOTS[state.activeIdx].key === slotKey) {
+        showOverlay(text, pct ?? state.processingPct ?? 1, etaText ?? state.processingEta ?? "");
+      }
     }
 
     async function runRemoveBg(sourceCanvas, slotKey) {
-      const removeBg = await waitForImgly();
-      if (!removeBg) return null;
       activeAiSlotKey = slotKey;
-      let simPct = 5;
+      const startedAt = Date.now();
+      // Estimate duration using previous measured cut speed on this device (default 10s)
+      let estMs = 10000;
+      try {
+        const saved = Number(localStorage.getItem("pdx_last_ai_ms"));
+        if (saved >= 2500 && saved <= 45000) estMs = saved;
+      } catch (_) {}
+
+      let simPct = 1;
       let inFetch = false;
+      let fetchStart = 0;
       let simTimer = null;
+
+      updateAiProgress(slotKey, "กำลังเริ่มตัดพื้นหลัง...", 1, fmtEta(estMs / 1000));
+
       const startSim = () => {
         if (simTimer) return;
         simTimer = setInterval(() => {
           if (inFetch || activeAiSlotKey !== slotKey) return;
-          // Smoothly advance up to 95% while CPU/WASM inference runs
-          const step = simPct < 35 ? 4 : simPct < 70 ? 2.5 : simPct < 88 ? 1.0 : 0.35;
-          simPct = Math.min(95, simPct + step);
-          updateAiProgress(slotKey, "กำลังตัดพื้นหลัง...", simPct);
-        }, 160);
+          const elapsed = Date.now() - startedAt;
+          const ratio = elapsed / estMs;
+          // Smooth real-time curve starting at 1%, asymptotic up to 96%
+          const targetPct = ratio < 0.85
+            ? 1 + ratio * 92
+            : 79.2 + (1 - Math.exp(-(ratio - 0.85) * 1.4)) * 17;
+          simPct = Math.max(simPct, Math.min(96, targetPct));
+          const remSec = ratio < 0.92
+            ? Math.max(1, (estMs - elapsed) / 1000)
+            : 2;
+          const etaLabel = ratio >= 1.15 ? "ใกล้เสร็จแล้ว รอสักครู่..." : fmtEta(remSec);
+          updateAiProgress(slotKey, "กำลังตัดพื้นหลัง...", simPct, etaLabel);
+        }, 120);
       };
-      updateAiProgress(slotKey, "กำลังเตรียมระบบ AI...", 5);
+
       try {
-        const inputBlob = await new Promise((res) => sourceCanvas.toBlob(res, "image/png"));
         startSim();
+        const removeBg = await waitForImgly();
+        if (!removeBg) return null;
+        const inputBlob = await new Promise((res) => sourceCanvas.toBlob(res, "image/png"));
         const resultBlob = await removeBg(inputBlob, {
           model: AI_MODEL,
           output: { format: "image/png", quality: 1 },
@@ -1078,25 +1189,35 @@
             const target = activeAiSlotKey;
             if (!target) return;
             if (key.includes("fetch") && tot) {
+              if (!inFetch) fetchStart = Date.now();
               inFetch = true;
-              const pct = Math.min(100, Math.round((cur / tot) * 100));
-              updateAiProgress(target, "กำลังโหลดโมเดล AI ครั้งแรก...", pct);
+              const pct = Math.max(1, Math.min(100, Math.round((cur / tot) * 100)));
+              const el = (Date.now() - fetchStart) / 1000;
+              const eta = (pct >= 5 && pct < 100 && el > 0.3)
+                ? fmtEta((el / pct) * (100 - pct) + estMs / 1000)
+                : "กำลังโหลดโมเดล AI ครั้งแรก...";
+              updateAiProgress(target, "กำลังโหลดโมเดล AI ครั้งแรก...", pct, eta);
               if (pct >= 100) {
                 inFetch = false;
-                simPct = Math.max(simPct, 12);
-                updateAiProgress(target, "กำลังตัดพื้นหลัง...", simPct);
+                simPct = Math.max(simPct, 10);
+                updateAiProgress(target, "กำลังตัดพื้นหลัง...", simPct, fmtEta(estMs / 1000));
               }
             } else {
               inFetch = false;
               if (tot && cur > 0 && cur < tot) {
-                const realPct = Math.round((cur / tot) * 100);
+                const realPct = Math.max(1, Math.round((cur / tot) * 100));
                 simPct = Math.max(simPct, realPct);
               }
-              updateAiProgress(target, "กำลังตัดพื้นหลัง...", simPct);
             }
           }
         });
-        updateAiProgress(slotKey, "กำลังตกแต่งพื้นหลังสีขาว...", 97);
+        try {
+          const totalCutMs = Date.now() - startedAt;
+          if (!inFetch && totalCutMs >= 2000 && totalCutMs <= 45000) {
+            localStorage.setItem("pdx_last_ai_ms", String(Math.round(totalCutMs)));
+          }
+        } catch (_) {}
+        updateAiProgress(slotKey, "กำลังตกแต่งพื้นหลังสีขาว...", 98, "เหลือประมาณ 1 วินาที");
 
         const url = URL.createObjectURL(resultBlob);
         const cutImg = await new Promise((resolve, reject) => {
@@ -1554,6 +1675,61 @@
     }
 
     ["fullName", "noteId", "unitPin"].forEach((id) => $(id).addEventListener("input", saveDraftMeta));
+
+    // Save processed photos to device (single or all 4 sequentially)
+    function sanitizeFileBase(str) {
+      return String(str || "PDX").replace(/[\\/:*?"<>|\s]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40) || "PDX";
+    }
+
+    function dataUrlToBlob(dataUrl) {
+      const [meta, b64] = dataUrl.split(",");
+      const mime = (meta.match(/data:([^;]+)/) || [])[1] || "image/jpeg";
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new Blob([bytes], { type: mime });
+    }
+
+    async function downloadSingleAngle(slotKey) {
+      const slot = SLOTS.find((x) => x.key === slotKey);
+      const p = state.photos[slotKey];
+      if (!slot || !p?.finalDataUrl) {
+        showToast("ยังไม่มีรูปมุมนี้");
+        return false;
+      }
+      const nameBase = sanitizeFileBase(state.fullName || $("fullName").value.trim());
+      const fileName = `${nameBase}_${slot.label.replace("ด้าน", "")}.jpg`;
+      const blob = dataUrlToBlob(p.finalDataUrl);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      return true;
+    }
+
+    async function downloadAllAngles() {
+      const keys = SLOTS.map((x) => x.key).filter((k) => state.photos[k]?.finalDataUrl);
+      if (!keys.length) {
+        showToast("ยังไม่มีรูปให้บันทึก");
+        return;
+      }
+      showToast(`กำลังบันทึก ${keys.length} รูป...`);
+      for (let i = 0; i < keys.length; i++) {
+        await downloadSingleAngle(keys[i]);
+        if (i < keys.length - 1) await new Promise((r) => setTimeout(r, 400));
+      }
+      showToast(`บันทึกครบ ${keys.length} รูปแล้ว`);
+    }
+
+    document.querySelectorAll("[data-dl]").forEach((btn) => {
+      btn.addEventListener("click", () => downloadSingleAngle(btn.dataset.dl));
+    });
+    if ($("dlAllReviewBtn")) $("dlAllReviewBtn").addEventListener("click", downloadAllAngles);
+    if ($("dlAllDoneBtn")) $("dlAllDoneBtn").addEventListener("click", downloadAllAngles);
 
     $("clearDraftBtn").onclick = async () => {
       state.photos = {};
