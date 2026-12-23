@@ -1104,7 +1104,7 @@
       aiPreloaded = true;
       setTimeout(async () => {
         if (typeof window.imglyPreload === "function") {
-          try { await window.imglyPreload({ model: AI_MODEL }); } catch (_) {}
+          try { await window.imglyPreload({ model: AI_MODEL, proxyToWorker: true }); } catch (_) {}
         }
       }, 300);
     }
@@ -1182,8 +1182,9 @@
         const removeBg = await waitForImgly();
         if (!removeBg) return null;
         const inputBlob = await new Promise((res) => sourceCanvas.toBlob(res, "image/png"));
-        const resultBlob = await removeBg(inputBlob, {
+        const runInference = (useWorker) => removeBg(inputBlob, {
           model: AI_MODEL,
+          proxyToWorker: useWorker,
           output: { format: "image/png", quality: 1 },
           progress: (key, cur, tot) => {
             const target = activeAiSlotKey;
@@ -1211,6 +1212,13 @@
             }
           }
         });
+        let resultBlob;
+        try {
+          resultBlob = await runInference(true);
+        } catch (workerErr) {
+          console.warn("Worker fallback to main thread:", workerErr);
+          resultBlob = await runInference(false);
+        }
         try {
           const totalCutMs = Date.now() - startedAt;
           if (!inFetch && totalCutMs >= 2000 && totalCutMs <= 45000) {
