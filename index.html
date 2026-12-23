@@ -485,59 +485,7 @@
     .prog-f { height: 100%; width: 0%; background: var(--navy); transition: width 0.25s; }
 
     /* Success */
-    .dl-box {
-      margin-top: 14px;
-      padding: 12px;
-      border-radius: 14px;
-      background: #f5f8fc;
-      border: 1px solid var(--border);
-      text-align: left;
-    }
-    .dl-title {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--navy);
-      margin-bottom: 8px;
-      text-align: center;
-    }
-    .dl-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-      margin-bottom: 8px;
-    }
-    .dl-pill {
-      appearance: none;
-      border: 1px solid var(--border);
-      background: #fff;
-      color: var(--navy);
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 600;
-      padding: 8px 4px;
-      border-radius: 10px;
-      cursor: pointer;
-    }
-    .dl-pill:active { transform: scale(0.97); background: var(--navy-soft); }
-    .dl-all {
-      width: 100%;
-      min-height: 44px;
-      border: 1.5px solid var(--navy);
-      background: #fff;
-      color: var(--navy);
-      font-family: inherit;
-      font-size: 14px;
-      font-weight: 600;
-      border-radius: 12px;
-      cursor: pointer;
-    }
-    .dl-all:active { transform: scale(0.985); background: var(--navy-soft); }
-    .dl-hint {
-      font-size: 11.5px;
-      color: var(--muted);
-      text-align: center;
-      margin-top: 6px;
-    }
+    
     .ok-box { text-align: center; padding: 10px 4px; }
     .ok-circle {
       width: 68px;
@@ -779,17 +727,6 @@
       <h2>ตรวจสอบก่อนส่ง (แตะรูปเพื่อขยาย)</h2>
       <div class="meta-box" id="reviewMeta"></div>
       <div class="rgrid" id="reviewGrid"></div>
-      <div class="dl-box" id="dlBoxReview">
-        <div class="dl-title">บันทึกรูปที่แต่งแล้วเก็บไว้ในเครื่อง (4 มุม)</div>
-        <div class="dl-grid">
-          <button type="button" class="dl-pill" data-dl="front">⬇ หน้า</button>
-          <button type="button" class="dl-pill" data-dl="back">⬇ หลัง</button>
-          <button type="button" class="dl-pill" data-dl="left">⬇ ซ้าย</button>
-          <button type="button" class="dl-pill" data-dl="right">⬇ ขวา</button>
-        </div>
-        <button type="button" class="dl-all" id="dlAllReviewBtn">บันทึกรูปทั้ง 4 มุมลงเครื่อง</button>
-      </div>
-
       <div class="prog hidden" id="progWrap">
         <div class="prog-l">
           <span id="progTxt">กำลังเตรียมส่ง...</span>
@@ -807,17 +744,6 @@
         <h2 style="margin-bottom:4px;font-size:20px;">ส่งภาพถ่ายเรียบร้อยแล้ว</h2>
         <div style="font-size:13.5px;color:var(--muted);">กรุณาแคปหน้าจอนี้เก็บไว้เป็นหลักฐาน</div>
         <div class="receipt" id="receiptBox"></div>
-        <div class="dl-box" id="dlBoxDone" style="margin-bottom:12px;">
-          <div class="dl-title">บันทึกรูปที่แต่งแล้วเก็บไว้เป็นหลักฐาน</div>
-          <div class="dl-grid">
-            <button type="button" class="dl-pill" data-dl="front">⬇ หน้า</button>
-            <button type="button" class="dl-pill" data-dl="back">⬇ หลัง</button>
-            <button type="button" class="dl-pill" data-dl="left">⬇ ซ้าย</button>
-            <button type="button" class="dl-pill" data-dl="right">⬇ ขวา</button>
-          </div>
-          <button type="button" class="dl-all" id="dlAllDoneBtn">บันทึกรูปทั้ง 4 มุมลงเครื่อง</button>
-          <div class="dl-hint">iPhone หากกดแล้วไม่โหลดอัตโนมัติ แตะค้างที่รูปในหน้าตรวจสอบแล้วเลือก “บันทึกรูปภาพ”</div>
-        </div>
         <button type="button" class="btn btn-secondary" id="startOverBtn" style="width:100%;">ส่งข้อมูลกำลังพลท่านถัดไป</button>
       </div>
     </section>
@@ -1630,60 +1556,7 @@
 
     ["fullName", "noteId", "unitPin"].forEach((id) => $(id).addEventListener("input", saveDraftMeta));
 
-    // Save processed photos to device (single or all 4 sequentially)
-    function sanitizeFileBase(str) {
-      return String(str || "PDX").replace(/[\\/:*?"<>|\s]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40) || "PDX";
-    }
-
-    function dataUrlToBlob(dataUrl) {
-      const [meta, b64] = dataUrl.split(",");
-      const mime = (meta.match(/data:([^;]+)/) || [])[1] || "image/jpeg";
-      const bin = atob(b64);
-      const bytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      return new Blob([bytes], { type: mime });
-    }
-
-    async function downloadSingleAngle(slotKey) {
-      const slot = SLOTS.find((x) => x.key === slotKey);
-      const p = state.photos[slotKey];
-      if (!slot || !p?.finalDataUrl) {
-        showToast("ยังไม่มีรูปมุมนี้");
-        return false;
-      }
-      const nameBase = sanitizeFileBase(state.fullName || $("fullName").value.trim());
-      const fileName = `${nameBase}_${slot.label.replace("ด้าน", "")}.jpg`;
-      const blob = dataUrlToBlob(p.finalDataUrl);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = fileName;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
-      return true;
-    }
-
-    async function downloadAllAngles() {
-      const keys = SLOTS.map((x) => x.key).filter((k) => state.photos[k]?.finalDataUrl);
-      if (!keys.length) {
-        showToast("ยังไม่มีรูปให้บันทึก");
-        return;
-      }
-      showToast(`กำลังบันทึก ${keys.length} รูป...`);
-      for (let i = 0; i < keys.length; i++) {
-        await downloadSingleAngle(keys[i]);
-        if (i < keys.length - 1) await new Promise((r) => setTimeout(r, 400));
-      }
-      showToast(`บันทึกครบ ${keys.length} รูปแล้ว`);
-    }
-
-    document.querySelectorAll("[data-dl]").forEach((btn) => {
-      btn.addEventListener("click", () => downloadSingleAngle(btn.dataset.dl));
-    });
-    if ($("dlAllReviewBtn")) $("dlAllReviewBtn").addEventListener("click", downloadAllAngles);
-    if ($("dlAllDoneBtn")) $("dlAllDoneBtn").addEventListener("click", downloadAllAngles);
+    
 
     $("clearDraftBtn").onclick = async () => {
       state.photos = {};
