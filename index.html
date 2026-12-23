@@ -308,18 +308,48 @@
     .overlay {
       position: absolute;
       inset: 0;
-      background: rgba(15,42,74,0.76);
+      background: rgba(15, 42, 74, 0.94);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
       color: #fff;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 10px;
+      gap: 12px;
       font-size: 14px;
       font-weight: 600;
       text-align: center;
-      padding: 16px;
-      z-index: 5;
+      padding: 20px 26px;
+      z-index: 10;
+    }
+    .ov-pct {
+      font-size: 38px;
+      font-weight: 700;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+    .ov-bar {
+      width: 78%;
+      max-width: 240px;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.22);
+      overflow: hidden;
+    }
+    .ov-bar > span {
+      display: block;
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: #38bdf8;
+      transition: width 0.2s ease-out;
+    }
+    .ov-label {
+      font-size: 14px;
+      font-weight: 500;
+      color: #e2ecf8;
     }
     .spinner {
       width: 34px;
@@ -909,20 +939,35 @@
       }
 
       if (state.processingKey === slot.key) {
-        showOverlay(state.processingText || "กำลังตัดพื้นหลัง...");
+        showOverlay(state.processingText || "กำลังตัดพื้นหลัง...", state.processingPct ?? 0);
       }
       renderBottomBar();
     }
 
-    function showOverlay(text) {
+    function showOverlay(text, pct = null) {
       const box = $("previewBox");
       let ov = box.querySelector(".overlay");
       if (!ov) {
         ov = document.createElement("div");
         ov.className = "overlay";
+        ov.innerHTML = `<div class="spinner"></div><div class="ov-pct">0%</div><div class="ov-bar"><span></span></div><div class="ov-label"></div>`;
         box.appendChild(ov);
       }
-      ov.innerHTML = `<div class="spinner"></div><div>${text}</div>`;
+      const pVal = (pct === null || Number.isNaN(pct)) ? null : Math.max(0, Math.min(100, Math.round(pct)));
+      const pctEl = ov.querySelector(".ov-pct");
+      const barEl = ov.querySelector(".ov-bar");
+      const barFill = ov.querySelector(".ov-bar > span");
+      const lblEl = ov.querySelector(".ov-label");
+      if (pVal !== null) {
+        pctEl.style.display = "block";
+        barEl.style.display = "block";
+        pctEl.textContent = `${pVal}%`;
+        barFill.style.width = `${pVal}%`;
+      } else {
+        pctEl.style.display = "none";
+        barEl.style.display = "none";
+      }
+      lblEl.textContent = text;
     }
     function hideOverlay() {
       const ov = $("previewBox").querySelector(".overlay");
@@ -997,30 +1042,61 @@
       return task;
     }
 
-    function updateAiProgress(slotKey, text) {
-      if (state.processingKey === slotKey) state.processingText = text;
-      if (SLOTS[state.activeIdx].key === slotKey) showOverlay(text);
+    function updateAiProgress(slotKey, text, pct = null) {
+      if (state.processingKey === slotKey) {
+        state.processingText = text;
+        if (pct !== null) state.processingPct = pct;
+      }
+      if (SLOTS[state.activeIdx].key === slotKey) showOverlay(text, pct ?? state.processingPct ?? 0);
     }
 
     async function runRemoveBg(sourceCanvas, slotKey) {
       const removeBg = await waitForImgly();
       if (!removeBg) return null;
       activeAiSlotKey = slotKey;
+      let simPct = 5;
+      let inFetch = false;
+      let simTimer = null;
+      const startSim = () => {
+        if (simTimer) return;
+        simTimer = setInterval(() => {
+          if (inFetch || activeAiSlotKey !== slotKey) return;
+          // Smoothly advance up to 95% while CPU/WASM inference runs
+          const step = simPct < 35 ? 4 : simPct < 70 ? 2.5 : simPct < 88 ? 1.0 : 0.35;
+          simPct = Math.min(95, simPct + step);
+          updateAiProgress(slotKey, "กำลังตัดพื้นหลัง...", simPct);
+        }, 160);
+      };
+      updateAiProgress(slotKey, "กำลังเตรียมระบบ AI...", 5);
       try {
         const inputBlob = await new Promise((res) => sourceCanvas.toBlob(res, "image/png"));
+        startSim();
         const resultBlob = await removeBg(inputBlob, {
           model: AI_MODEL,
           output: { format: "image/png", quality: 1 },
           progress: (key, cur, tot) => {
             const target = activeAiSlotKey;
-            if (!tot || !target) return;
-            const pct = Math.min(100, Math.round((cur / tot) * 100));
-            const msg = key.includes("fetch")
-              ? `กำลังโหลด AI ครั้งแรก ${pct}%`
-              : `กำลังตัดพื้นหลัง ${pct}%`;
-            updateAiProgress(target, msg);
+            if (!target) return;
+            if (key.includes("fetch") && tot) {
+              inFetch = true;
+              const pct = Math.min(100, Math.round((cur / tot) * 100));
+              updateAiProgress(target, "กำลังโหลดโมเดล AI ครั้งแรก...", pct);
+              if (pct >= 100) {
+                inFetch = false;
+                simPct = Math.max(simPct, 12);
+                updateAiProgress(target, "กำลังตัดพื้นหลัง...", simPct);
+              }
+            } else {
+              inFetch = false;
+              if (tot && cur > 0 && cur < tot) {
+                const realPct = Math.round((cur / tot) * 100);
+                simPct = Math.max(simPct, realPct);
+              }
+              updateAiProgress(target, "กำลังตัดพื้นหลัง...", simPct);
+            }
           }
         });
+        updateAiProgress(slotKey, "กำลังตกแต่งพื้นหลังสีขาว...", 97);
 
         const url = URL.createObjectURL(resultBlob);
         const cutImg = await new Promise((resolve, reject) => {
@@ -1083,6 +1159,7 @@
         console.warn("BG removal error:", err);
         return null;
       } finally {
+        if (simTimer) { clearInterval(simTimer); simTimer = null; }
         if (activeAiSlotKey === slotKey) activeAiSlotKey = null;
       }
     }
