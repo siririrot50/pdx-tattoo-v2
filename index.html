@@ -474,14 +474,7 @@
       position: relative;
       max-width: 100%;
       max-height: 100%;
-      background-image:
-        linear-gradient(45deg, #cbd5e1 25%, transparent 25%),
-        linear-gradient(-45deg, #cbd5e1 25%, transparent 25%),
-        linear-gradient(45deg, transparent 75%, #cbd5e1 75%),
-        linear-gradient(-45deg, transparent 75%, #cbd5e1 75%);
-      background-size: 18px 18px;
-      background-position: 0 0, 0 9px, 9px -9px, -9px 0;
-      background-color: #f8fafc;
+      background: #f8fafc;
       border-radius: 10px;
       overflow: hidden;
       box-shadow: 0 10px 30px rgba(0,0,0,0.45);
@@ -573,11 +566,40 @@
       cursor: pointer;
     }
     .ed-undo:disabled { opacity: 0.4; cursor: default; }
+    .ed-brushes {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .ed-brush-btn {
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #cbd5e1;
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .ed-brush-btn.active {
+      background: #e2e8f0;
+      color: #0f172a;
+      border-color: #fff;
+    }
     .ed-slider-row {
       display: flex;
       align-items: center;
       gap: 10px;
       font-size: 13px;
+      white-space: nowrap;
+    }
+    .ed-size-val { min-width: 24px; text-align: right; font-weight: 600; }
+    .ed-row-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
     }
     .ed-slider-row input[type="range"] {
       flex: 1;
@@ -966,10 +988,17 @@
         <button type="button" class="ed-mode erase" id="edEraseBtn">ลบพื้นหลัง</button>
         <button type="button" class="ed-undo" id="edUndoBtn" disabled>ย้อนกลับ</button>
       </div>
-      <div class="ed-slider-row">
-        <span>ขนาดแปรง</span>
-        <input type="range" id="edSizeRange" min="10" max="100" value="36" />
-        <span id="edSizeVal">36</span>
+      <div class="ed-brushes">
+        <button type="button" class="ed-brush-btn" data-brush="hard" id="edBrushHard">คมชัด</button>
+        <button type="button" class="ed-brush-btn active" data-brush="soft" id="edBrushSoft">ขอบนุ่ม</button>
+        <button type="button" class="ed-brush-btn" data-brush="air" id="edBrushAir">ฟุ้งอ่อน</button>
+      </div>
+      <div class="ed-row-bottom">
+        <div class="ed-slider-row" style="flex:1;">
+          <span>ขนาดแปรง</span>
+          <input type="range" id="edSizeRange" min="10" max="100" value="36" />
+          <span class="ed-size-val" id="edSizeVal">36</span>
+        </div>
         <div class="ed-zoom-bar">
           <button type="button" class="ed-zbtn" id="edZoomOutBtn" aria-label="ซูมออก">−</button>
           <span class="ed-zval" id="edZoomResetBtn" title="แตะเพื่อรีเซ็ตซูม">100%</span>
@@ -1248,6 +1277,7 @@
     const ed = {
       key: null,
       mode: "restore",
+      brushType: "soft",
       size: 36,
       drawing: false,
       lastPt: null,
@@ -1366,16 +1396,23 @@
       };
     }
 
+    function getBrushProfile() {
+      if (ed.brushType === "hard") return { inner: 0.85, alpha: 1.0 };
+      if (ed.brushType === "air")  return { inner: 0.05, alpha: 0.28 };
+      return { inner: 0.30, alpha: 0.92 }; // soft
+    }
+
     function applyBrushDab(x, y) {
       const radius = (ed.size * (ed.workCanvas.width / Math.max(1, $("editorCanvas").getBoundingClientRect().width))) * 0.5;
-      const r = Math.max(6, radius);
+      const r = Math.max(4, radius);
+      const { inner, alpha } = getBrushProfile();
       const wCtx = ed.workCanvas.getContext("2d");
 
       if (ed.mode === "erase") {
         wCtx.save();
         wCtx.globalCompositeOperation = "destination-out";
-        const g = wCtx.createRadialGradient(x, y, r * 0.55, x, y, r);
-        g.addColorStop(0, "rgba(0,0,0,1)");
+        const g = wCtx.createRadialGradient(x, y, r * inner, x, y, r);
+        g.addColorStop(0, `rgba(0,0,0,${alpha})`);
         g.addColorStop(1, "rgba(0,0,0,0)");
         wCtx.fillStyle = g;
         wCtx.beginPath();
@@ -1383,7 +1420,7 @@
         wCtx.fill();
         wCtx.restore();
       } else {
-        // Restore original pixels cleanly using soft radial mask on scratch canvas
+        // Restore original pixels cleanly using selected brush hardness/opacity
         const s = ed.scratch;
         const sCtx = s.getContext("2d");
         const size = Math.ceil(r * 2) + 4;
@@ -1396,8 +1433,8 @@
         sCtx.clearRect(ox, oy, sw, sh);
         sCtx.save();
         sCtx.globalCompositeOperation = "source-over";
-        const g = sCtx.createRadialGradient(x, y, r * 0.55, x, y, r);
-        g.addColorStop(0, "rgba(0,0,0,1)");
+        const g = sCtx.createRadialGradient(x, y, r * inner, x, y, r);
+        g.addColorStop(0, `rgba(0,0,0,${alpha})`);
         g.addColorStop(1, "rgba(0,0,0,0)");
         sCtx.fillStyle = g;
         sCtx.beginPath();
@@ -1525,6 +1562,12 @@
     };
     $("edRestoreBtn").onclick = () => setEdMode("restore");
     $("edEraseBtn").onclick = () => setEdMode("erase");
+    document.querySelectorAll(".ed-brush-btn").forEach((btn) => {
+      btn.onclick = () => {
+        ed.brushType = btn.dataset.brush;
+        document.querySelectorAll(".ed-brush-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      };
+    });
     $("edSizeRange").addEventListener("input", (e) => {
       ed.size = Number(e.target.value);
       $("edSizeVal").textContent = String(ed.size);
