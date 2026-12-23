@@ -725,10 +725,10 @@
 
   <script>
     const GAS_URL = "https://script.google.com/macros/s/AKfycbyLvnv3VSSKWGbZ3FPBs5cVnCkGLWZbQLX6LSQOLF5gKy7R5iXBRHVrDij3b6HGkqKf_A/exec";
-    const MAX_DIM = 900;
+    const MAX_DIM = 1200;
     const OUT_W = 900;
     const OUT_H = 1200;
-    const AI_MODEL = "isnet_quint8"; // ไฟล์เล็กกว่า ~2 เท่า ตัดไวขึ้นบนมือถือ
+    const AI_MODEL = "isnet_fp16"; // โมเดลความละเอียดสูง ตัดขอบคมชัดสุด
     const JPEG_QUALITY = 0.85;
 
     const SLOTS = [
@@ -1007,7 +1007,7 @@
       if (!removeBg) return null;
       activeAiSlotKey = slotKey;
       try {
-        const inputBlob = await new Promise((res) => sourceCanvas.toBlob(res, "image/jpeg", 0.85));
+        const inputBlob = await new Promise((res) => sourceCanvas.toBlob(res, "image/png"));
         const resultBlob = await removeBg(inputBlob, {
           model: AI_MODEL,
           output: { format: "image/png", quality: 1 },
