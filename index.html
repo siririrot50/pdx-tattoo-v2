@@ -1032,6 +1032,27 @@
 
         const w = sourceCanvas.width;
         const h = sourceCanvas.height;
+
+        // Clean alpha mask to eliminate faint wall speckles/smudges before shadow pass
+        const fg = document.createElement("canvas");
+        fg.width = w;
+        fg.height = h;
+        const fCtx = fg.getContext("2d");
+        fCtx.drawImage(cutImg, 0, 0, w, h);
+        const imgData = fCtx.getImageData(0, 0, w, h);
+        const d = imgData.data;
+        for (let i = 3; i < d.length; i += 4) {
+          const a = d[i];
+          if (a < 85) {
+            d[i] = 0;
+          } else if (a > 210) {
+            d[i] = 255;
+          } else {
+            d[i] = Math.round(((a - 85) / (210 - 85)) * 255);
+          }
+        }
+        fCtx.putImageData(imgData, 0, 0);
+
         const out = document.createElement("canvas");
         out.width = w;
         out.height = h;
@@ -1049,14 +1070,14 @@
         ctx.fillRect(0, 0, w, h);
 
         ctx.save();
-        ctx.shadowColor = "rgba(15, 23, 42, 0.16)";
-        ctx.shadowBlur = Math.max(12, Math.round(Math.min(w, h) * 0.022));
+        ctx.shadowColor = "rgba(15, 23, 42, 0.14)";
+        ctx.shadowBlur = Math.max(10, Math.round(Math.min(w, h) * 0.02));
         ctx.shadowOffsetX = 0;
-        ctx.shadowOffsetY = Math.max(4, Math.round(h * 0.006));
-        ctx.drawImage(cutImg, 0, 0, w, h);
+        ctx.shadowOffsetY = Math.max(4, Math.round(h * 0.005));
+        ctx.drawImage(fg, 0, 0, w, h);
         ctx.restore();
 
-        ctx.drawImage(cutImg, 0, 0, w, h);
+        ctx.drawImage(fg, 0, 0, w, h);
         return out;
       } catch (err) {
         console.warn("BG removal error:", err);
