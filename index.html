@@ -402,12 +402,40 @@
 
     .tools {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
+      gap: 10px;
       margin-top: 10px;
       padding-top: 10px;
       border-top: 1px solid #e6ecf4;
       font-size: 13.5px;
+    }
+    .stage-actions {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 2px;
+    }
+    .btn-tool {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1.5px solid var(--border);
+      background: #f5f8fc;
+      color: var(--navy);
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+    .btn-tool:active { transform: scale(0.98); }
+    .btn-tool-danger {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #b91c1c;
     }
     .tools label {
       display: flex;
@@ -718,6 +746,10 @@
             <span>ไม่ตัดพื้นหลัง</span>
           </label>
           <button type="button" class="link-btn" id="compareBtn">ดูภาพเดิม</button>
+          <div class="stage-actions">
+            <button type="button" class="btn-tool" id="recutBtn">รีการตัดใหม่</button>
+            <button type="button" class="btn-tool btn-tool-danger" id="deleteAngleBtn">ลบรูปนี้</button>
+          </div>
         </div>
       </div>
     </section>
@@ -1031,6 +1063,28 @@
       renderStep2();
     };
 
+    $("recutBtn").onclick = async () => {
+      const key = SLOTS[state.activeIdx].key;
+      const p = state.photos[key];
+      if (!p || !p.rawCanvas || state.processingKey) return;
+      p.cutCanvas = null;
+      p.skipCut = false;
+      p.showBefore = false;
+      $("skipCutCheck").checked = false;
+      await rebuildOutput(key);
+      if (SLOTS[state.activeIdx].key === key) renderStep2();
+      showToast("รีการตัดพื้นหลังใหม่แล้ว");
+    };
+
+    $("deleteAngleBtn").onclick = async () => {
+      const key = SLOTS[state.activeIdx].key;
+      if (!state.photos[key] || state.processingKey) return;
+      delete state.photos[key];
+      await deleteDraftPhoto(key);
+      renderStep2();
+      showToast("ลบรูปมุมนี้แล้ว");
+    };
+
     // AI Background Removal Queue (fixes progress callback jumping to photo 1!)
     let aiQueue = Promise.resolve();
     let activeAiSlotKey = null;
@@ -1121,12 +1175,12 @@
         const d = imgData.data;
         for (let i = 3; i < d.length; i += 4) {
           const a = d[i];
-          if (a < 85) {
+          if (a < 22) {
             d[i] = 0;
-          } else if (a > 210) {
+          } else if (a > 165) {
             d[i] = 255;
           } else {
-            d[i] = Math.round(((a - 85) / (210 - 85)) * 255);
+            d[i] = Math.round(((a - 22) / (165 - 22)) * 255);
           }
         }
         fCtx.putImageData(imgData, 0, 0);
@@ -1249,7 +1303,7 @@
           showBefore: false
         };
 
-        state.processingText = "กำลังตัดพื้นหลัง...";
+        state.processingText = "กำลังตัดพื้นหลัง (ประมาณ 10–20 วินาที อย่าปิดหน้าจอ)";
         if (SLOTS[state.activeIdx].key === key) showOverlay(state.processingText);
 
         const cutCanvas = await removeBgQueued(rawCanvas, key);
@@ -1276,7 +1330,7 @@
       if (!p) return;
       if (!p.skipCut && !p.cutCanvas) {
         state.processingKey = key;
-        if (SLOTS[state.activeIdx].key === key) showOverlay("กำลังตัดพื้นหลัง...");
+        if (SLOTS[state.activeIdx].key === key) showOverlay("กำลังตัดพื้นหลัง (ประมาณ 10–20 วินาที อย่าปิดหน้าจอ)");
         const cutCanvas = await removeBgQueued(p.rawCanvas, key);
         state.processingKey = null;
         hideOverlay();
@@ -1485,6 +1539,12 @@
           finalDataUrl: p.finalDataUrl,
           skipCut: Boolean(p.skipCut)
         }, key);
+      } catch (_) {}
+    }
+    async function deleteDraftPhoto(key) {
+      try {
+        const db = await openDB();
+        db.transaction(IDB_STORE, "readwrite").objectStore(IDB_STORE).delete(key);
       } catch (_) {}
     }
     async function clearAllDrafts() {
