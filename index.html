@@ -411,31 +411,154 @@
       border-top: 1px solid #e6ecf4;
       font-size: 13.5px;
     }
-    .stage-actions {
-      width: 100%;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-top: 2px;
-    }
     .btn-tool {
       width: 100%;
-      padding: 9px 10px;
+      padding: 10px 12px;
       border-radius: 10px;
       font-family: inherit;
-      font-size: 13.5px;
+      font-size: 14px;
       font-weight: 600;
       cursor: pointer;
-      border: 1.5px solid var(--border);
-      background: #f5f8fc;
+      border: 1.5px solid var(--navy-mid);
+      background: #f0f5fb;
       color: var(--navy);
       transition: background 0.15s ease, transform 0.1s ease;
     }
     .btn-tool:active { transform: scale(0.98); }
-    .btn-tool-danger {
-      background: #fef2f2;
-      border-color: #fecaca;
-      color: #b91c1c;
+
+    /* Brush Editor Full-Screen Modal */
+    .editor-modal {
+      position: fixed;
+      inset: 0;
+      background: #0f172a;
+      z-index: 1200;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .editor-modal.hidden { display: none; }
+    .editor-h {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      background: var(--navy);
+      color: #fff;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .editor-h .title { font-size: 15px; font-weight: 600; }
+    .ed-hbtn {
+      border: none;
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .ed-cancel { background: rgba(255,255,255,0.16); color: #fff; }
+    .ed-save { background: #22c55e; color: #fff; }
+    .editor-stage {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 12px;
+      position: relative;
+      touch-action: none;
+    }
+    .editor-canvas-wrap {
+      position: relative;
+      max-width: 100%;
+      max-height: 100%;
+      background-image:
+        linear-gradient(45deg, #cbd5e1 25%, transparent 25%),
+        linear-gradient(-45deg, #cbd5e1 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #cbd5e1 75%),
+        linear-gradient(-45deg, transparent 75%, #cbd5e1 75%);
+      background-size: 18px 18px;
+      background-position: 0 0, 0 9px, 9px -9px, -9px 0;
+      background-color: #f8fafc;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+      touch-action: none;
+    }
+    #editorCanvas {
+      display: block;
+      max-width: 100%;
+      max-height: calc(100dvh - 185px);
+      width: auto;
+      height: auto;
+      touch-action: none;
+      cursor: crosshair;
+    }
+    .editor-foot {
+      background: #1e293b;
+      color: #e2e8f0;
+      padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .ed-modes {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+    .ed-mode {
+      border: 1.5px solid #475569;
+      background: #334155;
+      color: #e2e8f0;
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .ed-mode.active.restore {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #fff;
+    }
+    .ed-mode.active.erase {
+      background: #dc2626;
+      border-color: #f87171;
+      color: #fff;
+    }
+    .ed-undo {
+      border: 1.5px solid #64748b;
+      background: #0f172a;
+      color: #f1f5f9;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .ed-undo:disabled { opacity: 0.4; cursor: default; }
+    .ed-slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+    }
+    .ed-slider-row input[type="range"] {
+      flex: 1;
+      accent-color: #38bdf8;
+      height: 28px;
+    }
+    .ed-hint {
+      font-size: 12px;
+      color: #94a3b8;
+      text-align: center;
     }
     .tools label {
       display: flex;
@@ -746,10 +869,7 @@
             <span>ไม่ตัดพื้นหลัง</span>
           </label>
           <button type="button" class="link-btn" id="compareBtn">ดูภาพเดิม</button>
-          <div class="stage-actions">
-            <button type="button" class="btn-tool" id="recutBtn">รีการตัดใหม่</button>
-            <button type="button" class="btn-tool btn-tool-danger" id="deleteAngleBtn">ลบรูปนี้</button>
-          </div>
+          <button type="button" class="btn-tool" id="editEdgeBtn">แก้ขอบ / กู้ภาพ</button>
         </div>
       </div>
     </section>
@@ -796,6 +916,33 @@
         <button type="button" id="zoomClose">ปิด</button>
       </div>
       <div class="modal-b"><img id="zoomImg" src="" alt="ภาพขยาย" /></div>
+    </div>
+  </div>
+
+  <!-- Brush Editor Modal -->
+  <div class="editor-modal hidden" id="editorModal">
+    <div class="editor-h">
+      <button type="button" class="ed-hbtn ed-cancel" id="edCancelBtn">ยกเลิก</button>
+      <span class="title">แก้ขอบ / กู้ภาพ</span>
+      <button type="button" class="ed-hbtn ed-save" id="edSaveBtn">บันทึก</button>
+    </div>
+    <div class="editor-stage">
+      <div class="editor-canvas-wrap">
+        <canvas id="editorCanvas"></canvas>
+      </div>
+    </div>
+    <div class="editor-foot">
+      <div class="ed-modes">
+        <button type="button" class="ed-mode active restore" id="edRestoreBtn">กู้คืน (ดึงภาพเดิม)</button>
+        <button type="button" class="ed-mode erase" id="edEraseBtn">ลบพื้นหลัง</button>
+        <button type="button" class="ed-undo" id="edUndoBtn" disabled>ย้อนกลับ</button>
+      </div>
+      <div class="ed-slider-row">
+        <span>ขนาดแปรง</span>
+        <input type="range" id="edSizeRange" min="12" max="100" value="40" />
+        <span id="edSizeVal">40</span>
+      </div>
+      <div class="ed-hint">ใช้นิ้วปาดตรงรองเท้าหรือขอบที่ขาดเพื่อกู้คืน แล้วกดบันทึก (ระบบจัดขนาดตัวคนให้เท่ากันใหม่ให้อัตโนมัติ)</div>
     </div>
   </div>
 
@@ -1063,26 +1210,208 @@
       renderStep2();
     };
 
-    $("recutBtn").onclick = async () => {
-      const key = SLOTS[state.activeIdx].key;
-      const p = state.photos[key];
-      if (!p || !p.rawCanvas || state.processingKey) return;
-      p.cutCanvas = null;
-      p.skipCut = false;
-      p.showBefore = false;
-      $("skipCutCheck").checked = false;
-      await rebuildOutput(key);
-      if (SLOTS[state.activeIdx].key === key) renderStep2();
-      showToast("รีการตัดพื้นหลังใหม่แล้ว");
+    // Full-screen Brush Editor (Restore original pixels / Erase background)
+    const ed = {
+      key: null,
+      mode: "restore",
+      size: 40,
+      drawing: false,
+      lastPt: null,
+      workCanvas: null,
+      rawCanvas: null,
+      scratch: null,
+      undoStack: []
     };
 
-    $("deleteAngleBtn").onclick = async () => {
+    function openBrushEditor(key) {
+      const p = state.photos[key];
+      if (!p || !p.rawCanvas) return;
+      if (p.skipCut) {
+        showToast("ยกเลิกติ๊ก 'ไม่ตัดพื้นหลัง' ก่อนแก้ขอบภาพครับ");
+        return;
+      }
+      ed.key = key;
+      ed.mode = "restore";
+      ed.rawCanvas = p.rawCanvas;
+      const w = p.rawCanvas.width;
+      const h = p.rawCanvas.height;
+
+      const work = document.createElement("canvas");
+      work.width = w;
+      work.height = h;
+      const wCtx = work.getContext("2d");
+      if (p.cutCanvas) {
+        wCtx.drawImage(p.cutCanvas, 0, 0, w, h);
+      } else {
+        wCtx.drawImage(p.rawCanvas, 0, 0, w, h);
+      }
+      ed.workCanvas = work;
+
+      const scratch = document.createElement("canvas");
+      scratch.width = w;
+      scratch.height = h;
+      ed.scratch = scratch;
+
+      ed.undoStack = [];
+      updateEdUndoBtn();
+      setEdMode("restore");
+
+      const disp = $("editorCanvas");
+      disp.width = w;
+      disp.height = h;
+      disp.getContext("2d").clearRect(0, 0, w, h);
+      disp.getContext("2d").drawImage(work, 0, 0);
+
+      $("editorModal").classList.remove("hidden");
+    }
+
+    function setEdMode(mode) {
+      ed.mode = mode;
+      $("edRestoreBtn").classList.toggle("active", mode === "restore");
+      $("edEraseBtn").classList.toggle("active", mode === "erase");
+    }
+
+    function updateEdUndoBtn() {
+      $("edUndoBtn").disabled = ed.undoStack.length === 0;
+    }
+
+    function pushEdUndo() {
+      if (!ed.workCanvas) return;
+      const ctx = ed.workCanvas.getContext("2d");
+      ed.undoStack.push(ctx.getImageData(0, 0, ed.workCanvas.width, ed.workCanvas.height));
+      if (ed.undoStack.length > 12) ed.undoStack.shift();
+      updateEdUndoBtn();
+    }
+
+    function syncEditorDisplay() {
+      const disp = $("editorCanvas");
+      const dCtx = disp.getContext("2d");
+      dCtx.clearRect(0, 0, disp.width, disp.height);
+      dCtx.drawImage(ed.workCanvas, 0, 0);
+    }
+
+    function getEdPoint(e) {
+      const disp = $("editorCanvas");
+      const r = disp.getBoundingClientRect();
+      return {
+        x: ((e.clientX - r.left) / r.width) * disp.width,
+        y: ((e.clientY - r.top) / r.height) * disp.height
+      };
+    }
+
+    function applyBrushDab(x, y) {
+      const radius = (ed.size * (ed.workCanvas.width / Math.max(1, $("editorCanvas").getBoundingClientRect().width))) * 0.5;
+      const r = Math.max(6, radius);
+      const wCtx = ed.workCanvas.getContext("2d");
+
+      if (ed.mode === "erase") {
+        wCtx.save();
+        wCtx.globalCompositeOperation = "destination-out";
+        const g = wCtx.createRadialGradient(x, y, r * 0.55, x, y, r);
+        g.addColorStop(0, "rgba(0,0,0,1)");
+        g.addColorStop(1, "rgba(0,0,0,0)");
+        wCtx.fillStyle = g;
+        wCtx.beginPath();
+        wCtx.arc(x, y, r, 0, Math.PI * 2);
+        wCtx.fill();
+        wCtx.restore();
+      } else {
+        // Restore original pixels cleanly using soft radial mask on scratch canvas
+        const s = ed.scratch;
+        const sCtx = s.getContext("2d");
+        const size = Math.ceil(r * 2) + 4;
+        const ox = Math.max(0, Math.floor(x - r - 2));
+        const oy = Math.max(0, Math.floor(y - r - 2));
+        const sw = Math.min(ed.workCanvas.width - ox, size);
+        const sh = Math.min(ed.workCanvas.height - oy, size);
+        if (sw <= 0 || sh <= 0) return;
+
+        sCtx.clearRect(ox, oy, sw, sh);
+        sCtx.save();
+        sCtx.globalCompositeOperation = "source-over";
+        const g = sCtx.createRadialGradient(x, y, r * 0.55, x, y, r);
+        g.addColorStop(0, "rgba(0,0,0,1)");
+        g.addColorStop(1, "rgba(0,0,0,0)");
+        sCtx.fillStyle = g;
+        sCtx.beginPath();
+        sCtx.arc(x, y, r, 0, Math.PI * 2);
+        sCtx.fill();
+        sCtx.globalCompositeOperation = "source-in";
+        sCtx.drawImage(ed.rawCanvas, ox, oy, sw, sh, ox, oy, sw, sh);
+        sCtx.restore();
+
+        wCtx.drawImage(s, ox, oy, sw, sh, ox, oy, sw, sh);
+      }
+    }
+
+    function applyBrushLine(p1, p2) {
+      const dx = p2.x - p1.x;
+      const dy = p2.y - p1.y;
+      const dist = Math.hypot(dx, dy);
+      const step = Math.max(2, ed.size * 0.25);
+      const n = Math.max(1, Math.ceil(dist / step));
+      for (let i = 0; i <= n; i++) {
+        const t = i / n;
+        applyBrushDab(p1.x + dx * t, p1.y + dy * t);
+      }
+      syncEditorDisplay();
+    }
+
+    const edCanvasEl = $("editorCanvas");
+    edCanvasEl.addEventListener("pointerdown", (e) => {
+      if (!ed.workCanvas) return;
+      e.preventDefault();
+      edCanvasEl.setPointerCapture(e.pointerId);
+      pushEdUndo();
+      ed.drawing = true;
+      const pt = getEdPoint(e);
+      ed.lastPt = pt;
+      applyBrushLine(pt, pt);
+    });
+    edCanvasEl.addEventListener("pointermove", (e) => {
+      if (!ed.drawing || !ed.workCanvas) return;
+      e.preventDefault();
+      const pt = getEdPoint(e);
+      applyBrushLine(ed.lastPt || pt, pt);
+      ed.lastPt = pt;
+    });
+    const stopEdDraw = () => { ed.drawing = false; ed.lastPt = null; };
+    edCanvasEl.addEventListener("pointerup", stopEdDraw);
+    edCanvasEl.addEventListener("pointercancel", stopEdDraw);
+
+    $("editEdgeBtn").onclick = () => {
       const key = SLOTS[state.activeIdx].key;
       if (!state.photos[key] || state.processingKey) return;
-      delete state.photos[key];
-      await deleteDraftPhoto(key);
-      renderStep2();
-      showToast("ลบรูปมุมนี้แล้ว");
+      openBrushEditor(key);
+    };
+    $("edRestoreBtn").onclick = () => setEdMode("restore");
+    $("edEraseBtn").onclick = () => setEdMode("erase");
+    $("edSizeRange").addEventListener("input", (e) => {
+      ed.size = Number(e.target.value);
+      $("edSizeVal").textContent = String(ed.size);
+    });
+    $("edUndoBtn").onclick = () => {
+      if (!ed.undoStack.length || !ed.workCanvas) return;
+      const prev = ed.undoStack.pop();
+      ed.workCanvas.getContext("2d").putImageData(prev, 0, 0);
+      syncEditorDisplay();
+      updateEdUndoBtn();
+    };
+    $("edCancelBtn").onclick = () => {
+      $("editorModal").classList.add("hidden");
+      ed.key = null;
+    };
+    $("edSaveBtn").onclick = async () => {
+      const key = ed.key;
+      if (!key || !state.photos[key] || !ed.workCanvas) return;
+      state.photos[key].cutCanvas = ed.workCanvas;
+      state.photos[key].skipCut = false;
+      state.photos[key].showBefore = false;
+      $("editorModal").classList.add("hidden");
+      ed.key = null;
+      await rebuildOutput(key);
+      if (SLOTS[state.activeIdx].key === key) renderStep2();
+      showToast("บันทึกและจัดขนาดตัวคนใหม่แล้ว");
     };
 
     // AI Background Removal Queue (fixes progress callback jumping to photo 1!)
@@ -1184,33 +1513,7 @@
           }
         }
         fCtx.putImageData(imgData, 0, 0);
-
-        const out = document.createElement("canvas");
-        out.width = w;
-        out.height = h;
-        const ctx = out.getContext("2d");
-
-        // Soft Studio White gradient + subtle natural drop shadow
-        const grad = ctx.createRadialGradient(
-          w * 0.5, h * 0.42, Math.min(w, h) * 0.12,
-          w * 0.5, h * 0.5, Math.max(w, h) * 0.78
-        );
-        grad.addColorStop(0, "#ffffff");
-        grad.addColorStop(0.7, "#fafbfc");
-        grad.addColorStop(1, "#f1f3f6");
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, w, h);
-
-        ctx.save();
-        ctx.shadowColor = "rgba(15, 23, 42, 0.14)";
-        ctx.shadowBlur = Math.max(10, Math.round(Math.min(w, h) * 0.02));
-        ctx.shadowOffsetX = 0;
-        ctx.shadowOffsetY = Math.max(4, Math.round(h * 0.005));
-        ctx.drawImage(fg, 0, 0, w, h);
-        ctx.restore();
-
-        ctx.drawImage(fg, 0, 0, w, h);
-        return out;
+        return fg;
       } catch (err) {
         console.warn("BG removal error:", err);
         return null;
@@ -1245,14 +1548,48 @@
       return c;
     }
 
-    function stampWatermark(baseCanvas, dateText, pos) {
+    function getAlphaBounds(canvas) {
+      const w = canvas.width;
+      const h = canvas.height;
+      const ctx = canvas.getContext("2d");
+      const data = ctx.getImageData(0, 0, w, h).data;
+      const rowCount = new Uint16Array(h);
+      const colCount = new Uint16Array(w);
+      let anyTransparent = false;
+
+      for (let y = 0; y < h; y++) {
+        const rowOff = y * w * 4;
+        for (let x = 0; x < w; x++) {
+          const a = data[rowOff + x * 4 + 3];
+          if (a < 250) anyTransparent = true;
+          if (a > 45) {
+            rowCount[y]++;
+            colCount[x]++;
+          }
+        }
+      }
+      if (!anyTransparent) return null; // Legacy opaque image
+
+      const minRowPx = 3;
+      const minColPx = 3;
+      let top = -1, bottom = -1, left = -1, right = -1;
+      for (let y = 0; y < h; y++) { if (rowCount[y] >= minRowPx) { top = y; break; } }
+      for (let y = h - 1; y >= 0; y--) { if (rowCount[y] >= minRowPx) { bottom = y; break; } }
+      for (let x = 0; x < w; x++) { if (colCount[x] >= minColPx) { left = x; break; } }
+      for (let x = w - 1; x >= 0; x--) { if (colCount[x] >= minColPx) { right = x; break; } }
+      if (top < 0 || bottom <= top || left < 0 || right <= left) return null;
+
+      return { x: left, y: top, w: right - left + 1, h: bottom - top + 1 };
+    }
+
+    function stampWatermark(baseCanvas, dateText, pos, isCutout = false) {
       // Standardize EVERY photo to exact 900x1200 (3:4) so all 4 photos & watermark fonts match 100%
       const out = document.createElement("canvas");
       out.width = OUT_W;
       out.height = OUT_H;
       const ctx = out.getContext("2d");
 
-      // Matching soft studio white backdrop if photo needs letterboxing
+      // Soft studio white backdrop
       const grad = ctx.createRadialGradient(
         OUT_W * 0.5, OUT_H * 0.42, OUT_W * 0.14,
         OUT_W * 0.5, OUT_H * 0.5, OUT_H * 0.72
@@ -1263,13 +1600,35 @@
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, OUT_W, OUT_H);
 
-      // Fit image cleanly inside 900x1200 preserving aspect ratio
-      const scale = Math.min(OUT_W / baseCanvas.width, OUT_H / baseCanvas.height);
-      const dw = Math.round(baseCanvas.width * scale);
-      const dh = Math.round(baseCanvas.height * scale);
-      const dx = Math.round((OUT_W - dw) / 2);
-      const dy = Math.round((OUT_H - dh) / 2);
-      ctx.drawImage(baseCanvas, dx, dy, dw, dh);
+      const bounds = isCutout ? getAlphaBounds(baseCanvas) : null;
+      if (bounds) {
+        // Uniform framing across all 4 angles: ~81% height, centered X, 7% top margin (room for watermark below)
+        const targetH = OUT_H * 0.81;
+        const maxW = OUT_W * 0.88;
+        const scale = Math.min(targetH / bounds.h, maxW / bounds.w);
+        const dw = Math.round(bounds.w * scale);
+        const dh = Math.round(bounds.h * scale);
+        const dx = Math.round((OUT_W - dw) / 2);
+        const dy = Math.round(OUT_H * 0.07 + (targetH - dh) * 0.5);
+
+        ctx.save();
+        ctx.shadowColor = "rgba(15, 23, 42, 0.14)";
+        ctx.shadowBlur = 18;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 6;
+        ctx.drawImage(baseCanvas, bounds.x, bounds.y, bounds.w, bounds.h, dx, dy, dw, dh);
+        ctx.restore();
+
+        ctx.drawImage(baseCanvas, bounds.x, bounds.y, bounds.w, bounds.h, dx, dy, dw, dh);
+      } else {
+        // Fit image cleanly inside 900x1200 preserving aspect ratio
+        const scale = Math.min(OUT_W / baseCanvas.width, OUT_H / baseCanvas.height);
+        const dw = Math.round(baseCanvas.width * scale);
+        const dh = Math.round(baseCanvas.height * scale);
+        const dx = Math.round((OUT_W - dw) / 2);
+        const dy = Math.round((OUT_H - dh) / 2);
+        ctx.drawImage(baseCanvas, dx, dy, dw, dh);
+      }
 
       if (dateText) {
         const fs = 56; // Fixed exact size across all 4 photos
@@ -1337,8 +1696,9 @@
         if (cutCanvas) p.cutCanvas = cutCanvas;
         else p.skipCut = true;
       }
-      const base = p.skipCut ? p.rawCanvas : (p.cutCanvas || p.rawCanvas);
-      p.finalDataUrl = stampWatermark(base, state.watermarkDate, state.watermarkPos);
+      const isCut = !p.skipCut && Boolean(p.cutCanvas);
+      const base = isCut ? p.cutCanvas : p.rawCanvas;
+      p.finalDataUrl = stampWatermark(base, state.watermarkDate, state.watermarkPos, isCut);
       saveDraftPhoto(key);
     }
 
@@ -1346,8 +1706,9 @@
       SLOTS.forEach((s) => {
         const p = state.photos[s.key];
         if (p?.rawCanvas) {
-          const base = p.skipCut ? p.rawCanvas : (p.cutCanvas || p.rawCanvas);
-          p.finalDataUrl = stampWatermark(base, state.watermarkDate, state.watermarkPos);
+          const isCut = !p.skipCut && Boolean(p.cutCanvas);
+          const base = isCut ? p.cutCanvas : p.rawCanvas;
+          p.finalDataUrl = stampWatermark(base, state.watermarkDate, state.watermarkPos, isCut);
           saveDraftPhoto(s.key);
         }
       });
@@ -1539,12 +1900,6 @@
           finalDataUrl: p.finalDataUrl,
           skipCut: Boolean(p.skipCut)
         }, key);
-      } catch (_) {}
-    }
-    async function deleteDraftPhoto(key) {
-      try {
-        const db = await openDB();
-        db.transaction(IDB_STORE, "readwrite").objectStore(IDB_STORE).delete(key);
       } catch (_) {}
     }
     async function clearAllDrafts() {
