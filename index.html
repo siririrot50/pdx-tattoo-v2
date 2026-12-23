@@ -486,6 +486,35 @@
       overflow: hidden;
       box-shadow: 0 10px 30px rgba(0,0,0,0.45);
       touch-action: none;
+      transform-origin: center center;
+      will-change: transform;
+    }
+    .ed-zoom-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .ed-zbtn {
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #f1f5f9;
+      border-radius: 8px;
+      padding: 5px 12px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      min-width: 38px;
+    }
+    .ed-zbtn:active { background: #334155; }
+    .ed-zval {
+      min-width: 58px;
+      text-align: center;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #e2e8f0;
+      cursor: pointer;
     }
     #editorCanvas {
       display: block;
@@ -926,8 +955,8 @@
       <span class="title">แก้ขอบ / กู้ภาพ</span>
       <button type="button" class="ed-hbtn ed-save" id="edSaveBtn">บันทึก</button>
     </div>
-    <div class="editor-stage">
-      <div class="editor-canvas-wrap">
+    <div class="editor-stage" id="editorStage">
+      <div class="editor-canvas-wrap" id="editorCanvasWrap">
         <canvas id="editorCanvas"></canvas>
       </div>
     </div>
@@ -939,10 +968,15 @@
       </div>
       <div class="ed-slider-row">
         <span>ขนาดแปรง</span>
-        <input type="range" id="edSizeRange" min="12" max="100" value="40" />
-        <span id="edSizeVal">40</span>
+        <input type="range" id="edSizeRange" min="10" max="100" value="36" />
+        <span id="edSizeVal">36</span>
+        <div class="ed-zoom-bar">
+          <button type="button" class="ed-zbtn" id="edZoomOutBtn" aria-label="ซูมออก">−</button>
+          <span class="ed-zval" id="edZoomResetBtn" title="แตะเพื่อรีเซ็ตซูม">100%</span>
+          <button type="button" class="ed-zbtn" id="edZoomInBtn" aria-label="ซูมเข้า">+</button>
+        </div>
       </div>
-      <div class="ed-hint">ใช้นิ้วปาดตรงรองเท้าหรือขอบที่ขาดเพื่อกู้คืน แล้วกดบันทึก (ระบบจัดขนาดตัวคนให้เท่ากันใหม่ให้อัตโนมัติ)</div>
+      <div class="ed-hint">1 นิ้ว = ปาดแปรง • 2 นิ้ว = ถ่างซูม/เลื่อนภาพ (ยิ่งซูมเข้า ขอบแปรงยิ่งละเอียด)</div>
     </div>
   </div>
 
@@ -1214,14 +1248,41 @@
     const ed = {
       key: null,
       mode: "restore",
-      size: 40,
+      size: 36,
       drawing: false,
       lastPt: null,
       workCanvas: null,
       rawCanvas: null,
       scratch: null,
-      undoStack: []
+      undoStack: [],
+      zoom: 1,
+      panX: 0,
+      panY: 0,
+      pointers: new Map(),
+      pinchDist: 0,
+      pinchZoom: 1,
+      pinchMid: null,
+      pinchPanX: 0,
+      pinchPanY: 0,
+      strokeSaved: false
     };
+
+    function applyEdTransform() {
+      ed.zoom = Math.max(1, Math.min(5, ed.zoom));
+      if (ed.zoom <= 1.01) {
+        ed.zoom = 1;
+        ed.panX = 0;
+        ed.panY = 0;
+      } else {
+        const wrap = $("editorCanvasWrap");
+        const maxPanX = Math.max(120, wrap.offsetWidth * (ed.zoom - 1) * 0.65);
+        const maxPanY = Math.max(120, wrap.offsetHeight * (ed.zoom - 1) * 0.65);
+        ed.panX = Math.max(-maxPanX, Math.min(maxPanX, ed.panX));
+        ed.panY = Math.max(-maxPanY, Math.min(maxPanY, ed.panY));
+      }
+      $("editorCanvasWrap").style.transform = `translate(${ed.panX.toFixed(1)}px, ${ed.panY.toFixed(1)}px) scale(${ed.zoom.toFixed(3)})`;
+      $("edZoomResetBtn").textContent = `${Math.round(ed.zoom * 100)}%`;
+    }
 
     function openBrushEditor(key) {
       const p = state.photos[key];
@@ -1253,8 +1314,14 @@
       ed.scratch = scratch;
 
       ed.undoStack = [];
+      ed.zoom = 1;
+      ed.panX = 0;
+      ed.panY = 0;
+      ed.pointers.clear();
+      ed.drawing = false;
       updateEdUndoBtn();
       setEdMode("restore");
+      applyEdTransform();
 
       const disp = $("editorCanvas");
       disp.width = w;
@@ -1357,27 +1424,99 @@
       syncEditorDisplay();
     }
 
-    const edCanvasEl = $("editorCanvas");
-    edCanvasEl.addEventListener("pointerdown", (e) => {
+    const edStageEl = $("editorStage");
+    function getPinchState() {
+      const pts = Array.from(ed.pointers.values());
+      const dx = pts[1].x - pts[0].x;
+      const dy = pts[1].y - pts[0].y;
+      return {
+        dist: Math.hypot(dx, dy) || 1,
+        mid: { x: (pts[0].x + pts[1].x) * 0.5, y: (pts[0].y + pts[1].y) * 0.5 }
+      };
+    }
+
+    edStageEl.addEventListener("pointerdown", (e) => {
       if (!ed.workCanvas) return;
       e.preventDefault();
-      edCanvasEl.setPointerCapture(e.pointerId);
-      pushEdUndo();
-      ed.drawing = true;
-      const pt = getEdPoint(e);
-      ed.lastPt = pt;
-      applyBrushLine(pt, pt);
+      edStageEl.setPointerCapture(e.pointerId);
+      ed.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (ed.pointers.size === 2) {
+        // Cancel in-progress single-finger brush dot cleanly when 2nd finger lands
+        if (ed.drawing && ed.strokeSaved && ed.undoStack.length) {
+          const prev = ed.undoStack.pop();
+          ed.workCanvas.getContext("2d").putImageData(prev, 0, 0);
+          syncEditorDisplay();
+          updateEdUndoBtn();
+        }
+        ed.drawing = false;
+        ed.lastPt = null;
+        ed.strokeSaved = false;
+        const ps = getPinchState();
+        ed.pinchDist = ps.dist;
+        ed.pinchZoom = ed.zoom;
+        ed.pinchMid = ps.mid;
+        ed.pinchPanX = ed.panX;
+        ed.pinchPanY = ed.panY;
+        return;
+      }
+
+      if (ed.pointers.size === 1) {
+        pushEdUndo();
+        ed.strokeSaved = true;
+        ed.drawing = true;
+        const pt = getEdPoint(e);
+        ed.lastPt = pt;
+        applyBrushLine(pt, pt);
+      }
     });
-    edCanvasEl.addEventListener("pointermove", (e) => {
-      if (!ed.drawing || !ed.workCanvas) return;
+
+    edStageEl.addEventListener("pointermove", (e) => {
+      if (!ed.workCanvas || !ed.pointers.has(e.pointerId)) return;
       e.preventDefault();
-      const pt = getEdPoint(e);
-      applyBrushLine(ed.lastPt || pt, pt);
-      ed.lastPt = pt;
+      ed.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (ed.pointers.size >= 2) {
+        const ps = getPinchState();
+        ed.zoom = ed.pinchZoom * (ps.dist / ed.pinchDist);
+        ed.panX = ed.pinchPanX + (ps.mid.x - ed.pinchMid.x);
+        ed.panY = ed.pinchPanY + (ps.mid.y - ed.pinchMid.y);
+        applyEdTransform();
+        return;
+      }
+
+      if (ed.drawing) {
+        const pt = getEdPoint(e);
+        applyBrushLine(ed.lastPt || pt, pt);
+        ed.lastPt = pt;
+      }
     });
-    const stopEdDraw = () => { ed.drawing = false; ed.lastPt = null; };
-    edCanvasEl.addEventListener("pointerup", stopEdDraw);
-    edCanvasEl.addEventListener("pointercancel", stopEdDraw);
+
+    const stopEdPointer = (e) => {
+      ed.pointers.delete(e.pointerId);
+      if (ed.pointers.size < 2) {
+        ed.pinchMid = null;
+      }
+      if (ed.pointers.size === 0) {
+        ed.drawing = false;
+        ed.lastPt = null;
+        ed.strokeSaved = false;
+      }
+    };
+    edStageEl.addEventListener("pointerup", stopEdPointer);
+    edStageEl.addEventListener("pointercancel", stopEdPointer);
+
+    // Desktop mouse wheel zoom convenience
+    edStageEl.addEventListener("wheel", (e) => {
+      if (!ed.workCanvas) return;
+      e.preventDefault();
+      ed.zoom += e.deltaY < 0 ? 0.25 : -0.25;
+      applyEdTransform();
+    }, { passive: false });
+
+    $("edZoomInBtn").onclick = () => { ed.zoom += 0.5; applyEdTransform(); };
+    $("edZoomOutBtn").onclick = () => { ed.zoom -= 0.5; applyEdTransform(); };
+    $("edZoomResetBtn").onclick = () => { ed.zoom = 1; ed.panX = 0; ed.panY = 0; applyEdTransform(); };
 
     $("editEdgeBtn").onclick = () => {
       const key = SLOTS[state.activeIdx].key;
