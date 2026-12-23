@@ -1,0 +1,1858 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ระบบส่งภาพถ่ายรอยสัก PDX</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet" />
+  <script type="module">
+    import { removeBackground } from "https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm";
+    window.imglyRemoveBackground = removeBackground;
+  </script>
+  <style>
+    :root {
+      --navy: #0f2a4a;
+      --navy-mid: #1a3f6e;
+      --navy-light: #e8eff8;
+      --blue-accent: #2563eb;
+      --bg: #f3f6fa;
+      --surface: #ffffff;
+      --border: #d8e1ec;
+      --text: #102033;
+      --muted: #5a6c82;
+      --success: #15803d;
+      --success-bg: #ecfdf3;
+      --success-border: #86efac;
+      --warning: #b45309;
+      --warning-bg: #fffbeb;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --radius: 16px;
+      --shadow: 0 10px 30px rgba(15, 42, 74, 0.08);
+      --shadow-sm: 0 4px 14px rgba(15, 42, 74, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: "IBM Plex Sans Thai", system-ui, -apple-system, sans-serif;
+      background: linear-gradient(180deg, #eef3f9 0%, var(--bg) 320px);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      background: linear-gradient(135deg, var(--navy) 0%, var(--navy-mid) 100%);
+      color: #fff;
+      padding: 18px 16px 26px;
+      text-align: center;
+      box-shadow: 0 4px 18px rgba(15, 42, 74, 0.18);
+    }
+
+    .topbar-inner {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #e6f0ff;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .topbar h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .topbar p {
+      margin: 6px 0 0;
+      font-size: 13.5px;
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .container {
+      width: 100%;
+      max-width: 720px;
+      margin: -16px auto 28px;
+      padding: 0 14px;
+      flex: 1;
+    }
+
+    /* Stepper */
+    .stepper {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 16px;
+    }
+
+    .step-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--muted);
+      font-weight: 500;
+      justify-content: center;
+      padding: 6px 4px;
+      border-radius: 10px;
+      transition: all 0.2s ease;
+    }
+
+    .step-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      background: #e9eef5;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .step-item.active {
+      background: var(--navy-light);
+      color: var(--navy);
+      font-weight: 600;
+    }
+
+    .step-item.active .step-num {
+      background: var(--navy);
+      color: #fff;
+    }
+
+    .step-item.done {
+      color: var(--success);
+    }
+
+    .step-item.done .step-num {
+      background: var(--success);
+      color: #fff;
+    }
+
+    /* Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+
+    .card-title {
+      margin: 0 0 4px;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .card-sub {
+      margin: 0 0 18px;
+      font-size: 13.5px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Form fields */
+    .field {
+      margin-bottom: 15px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--navy);
+      margin-bottom: 6px;
+    }
+
+    .field input[type="text"],
+    .field input[type="password"] {
+      width: 100%;
+      padding: 12px 14px;
+      font-family: inherit;
+      font-size: 15px;
+      color: var(--text);
+      background: #fbfcfe;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .field input:focus {
+      border-color: var(--navy-mid);
+      box-shadow: 0 0 0 3px rgba(26, 63, 110, 0.12);
+      background: #fff;
+    }
+
+    .date-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .date-wrap input[type="text"] {
+      padding-right: 48px;
+    }
+
+    .date-btn {
+      position: absolute;
+      right: 6px;
+      width: 36px;
+      height: 36px;
+      border: 1px solid var(--border);
+      background: var(--navy-light);
+      color: var(--navy);
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      overflow: hidden;
+      transition: background 0.2s;
+    }
+
+    button.date-btn {
+      padding: 0;
+    }
+
+    .date-btn:hover {
+      background: #d8e5f4;
+    }
+
+    .date-btn svg {
+      pointer-events: none;
+    }
+
+    .date-btn input[type="date"] {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+      z-index: 2;
+      font-size: 16px;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 5px;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 520px) {
+      .row-2 {
+        grid-template-columns: 1fr;
+      }
+      .step-item span.label-text {
+        display: none;
+      }
+      .step-item.active span.label-text {
+        display: inline;
+      }
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: #eef2f7;
+      padding: 4px;
+      border-radius: 12px;
+      gap: 4px;
+    }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 9px 8px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .segmented button.active {
+      background: #fff;
+      color: var(--navy);
+      box-shadow: 0 2px 6px rgba(15, 42, 74, 0.1);
+    }
+
+    /* Notice box */
+    .notice {
+      background: var(--navy-light);
+      border-left: 4px solid var(--navy);
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      color: var(--navy);
+      line-height: 1.55;
+      margin-top: 8px;
+    }
+
+    .notice.warn {
+      background: var(--warning-bg);
+      border-left-color: var(--warning);
+      color: #7c3807;
+    }
+
+    .notice.err {
+      background: var(--danger-bg);
+      border-left-color: var(--danger);
+      color: var(--danger);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      padding: 13px 20px;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.1s, background 0.2s, opacity 0.2s;
+    }
+
+    .btn:active {
+      transform: scale(0.985);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-primary {
+      background: var(--navy);
+      color: #fff;
+      width: 100%;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--navy-mid);
+    }
+
+    .btn-secondary {
+      background: #edf2f8;
+      color: var(--navy);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #e1e9f3;
+    }
+
+    .btn-sm {
+      font-size: 12.5px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      font-weight: 600;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .actions .btn-secondary {
+      flex: 0 0 auto;
+    }
+
+    .actions .btn-primary {
+      flex: 1;
+    }
+
+    /* Photo Grid */
+    .slot-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+
+    @media (max-width: 500px) {
+      .slot-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .slot-card {
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      background: #fbfcfe;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .slot-card.ready {
+      border-color: var(--success-border);
+      background: var(--success-bg);
+    }
+
+    .slot-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .slot-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .slot-status {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #e5ebf3;
+      color: var(--muted);
+    }
+
+    .slot-card.ready .slot-status {
+      background: var(--success);
+      color: #fff;
+    }
+
+    .preview-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      border-radius: 10px;
+      background: #edf1f6;
+      border: 1.5px dashed #bfd0e4;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      margin-bottom: 10px;
+      cursor: pointer;
+    }
+
+    .slot-card.ready .preview-box {
+      border-style: solid;
+      border-color: #cbd5e1;
+      background: #e5e9f0;
+    }
+
+    .preview-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #fff;
+      display: block;
+    }
+
+    .placeholder-icon {
+      width: 48px;
+      height: 48px;
+      color: #7c93ad;
+      margin-bottom: 6px;
+    }
+
+    .placeholder-text {
+      font-size: 12.5px;
+      color: var(--muted);
+      text-align: center;
+      padding: 0 10px;
+    }
+
+    .processing-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 42, 74, 0.72);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      z-index: 3;
+    }
+
+    .spinner {
+      width: 28px;
+      height: 28px;
+      border: 3px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .slot-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .slot-tools {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 8px;
+      gap: 6px;
+    }
+
+    .toggle-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--navy);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-label input {
+      accent-color: var(--navy);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--navy-mid);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 2px 4px;
+      text-decoration: underline;
+    }
+
+    /* Review grid */
+    .review-meta {
+      background: var(--navy-light);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px 14px;
+      font-size: 13.5px;
+      margin-bottom: 16px;
+    }
+
+    .review-meta div strong {
+      color: var(--navy);
+      display: block;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    .review-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .review-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #e9eef5;
+      cursor: pointer;
+    }
+
+    .review-item img {
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      object-fit: contain;
+      background: #fff;
+      display: block;
+    }
+
+    .review-item .cap {
+      background: #fff;
+      padding: 7px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--navy);
+      text-align: center;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Progress Bar */
+    .progress-wrap {
+      margin-top: 16px;
+    }
+
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--navy);
+      margin-bottom: 6px;
+    }
+
+    .progress-track {
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--navy) 0%, var(--blue-accent) 100%);
+      transition: width 0.3s ease;
+    }
+
+    /* Success */
+    .success-box {
+      text-align: center;
+      padding: 12px 6px 4px;
+    }
+
+    .success-icon {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: var(--success-bg);
+      color: var(--success);
+      border: 2px solid var(--success-border);
+      display: grid;
+      place-items: center;
+      margin: 0 auto 14px;
+    }
+
+    .receipt {
+      background: #f8fafc;
+      border: 1.5px dashed #bfd0e4;
+      border-radius: 14px;
+      padding: 14px 16px;
+      text-align: left;
+      margin: 18px 0;
+      font-size: 14px;
+      line-height: 1.8;
+    }
+
+    .receipt-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid #e6ecf3;
+      padding: 4px 0;
+    }
+
+    .receipt-row:last-child {
+      border-bottom: none;
+    }
+
+    .receipt-row span:first-child {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .receipt-row span:last-child {
+      font-weight: 600;
+      color: var(--navy);
+      text-align: right;
+    }
+
+    /* Modal */
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 22, 38, 0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-content {
+      background: #fff;
+      border-radius: 16px;
+      max-width: 520px;
+      width: 100%;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    }
+
+    .modal-head {
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--navy);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .modal-head button {
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-family: inherit;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .modal-body {
+      padding: 14px;
+      background: #e9eef5;
+      text-align: center;
+    }
+
+    .modal-body img {
+      max-width: 100%;
+      max-height: 70vh;
+      object-fit: contain;
+      background: #fff;
+      border-radius: 8px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%);
+      background: var(--navy);
+      color: #fff;
+      padding: 11px 18px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 500;
+      box-shadow: 0 10px 25px rgba(15, 42, 74, 0.25);
+      z-index: 200;
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted);
+      padding: 10px 14px 22px;
+    }
+
+    footer strong {
+      color: var(--navy);
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="badge">PDX • บันทึกภาพถ่ายรอยสักประจำปี</div>
+      <h1>ระบบส่งภาพถ่ายรอยสักกำลังพล</h1>
+      <p>ตัดพื้นหลังขาวอัตโนมัติ • ใส่ลายน้ำวันที่ • ส่งครบ 4 มุม (ซ้าย ขวา หน้า หลัง)</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Stepper -->
+    <nav class="stepper" aria-label="ขั้นตอนการส่งภาพ">
+      <div class="step-item active" id="navStep1">
+        <span class="step-num">1</span>
+        <span class="label-text">ข้อมูลกำลังพล</span>
+      </div>
+      <div class="step-item" id="navStep2">
+        <span class="step-num">2</span>
+        <span class="label-text">ถ่าย/อัปโหลด 4 รูป</span>
+      </div>
+      <div class="step-item" id="navStep3">
+        <span class="step-num">3</span>
+        <span class="label-text">ตรวจสอบและส่ง</span>
+      </div>
+    </nav>
+
+    <!-- Setup Warning (shown only when GAS_URL not configured) -->
+    <div id="configWarn" class="notice warn hidden" style="margin-bottom: 14px;">
+      <strong>แจ้งผู้ดูแลระบบ:</strong> ยังไม่ได้ใส่ลิงก์ Google Apps Script (ตัวแปร <code>GAS_URL</code>) ในไฟล์ <code>index.html</code> — ตอนนี้สามารถทดสอบตัดพื้นหลังและใส่วันที่ได้ตามปกติ แต่ปุ่มส่งจริงจะยังไม่บันทึกเข้า Google Drive
+    </div>
+
+    <!-- STEP 1: Info -->
+    <section class="card" id="step1">
+      <h2 class="card-title">1. กรอกข้อมูลกำลังพลและตั้งค่าวันที่</h2>
+      <p class="card-sub">กรอกชื่อให้ครบถ้วนเพื่อใช้ตั้งชื่อโฟลเดอร์และตรวจสอบการส่งงานในระบบ</p>
+
+      <div class="field">
+        <label for="fullName">ยศ – ชื่อ – สกุล *</label>
+        <input type="text" id="fullName" placeholder="เช่น ส.ท. สมชาย ใจดี" autocomplete="name" />
+        <div class="hint">กรุณาระบุยศนำหน้าให้ชัดเจน</div>
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label for="unitPin">รหัสส่งงานของหน่วย *</label>
+          <div class="date-wrap">
+            <input type="password" id="unitPin" placeholder="กรอกรหัสผ่านหน่วย" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" />
+            <button type="button" class="date-btn" id="togglePinBtn" title="แสดง/ซ่อนรหัสผ่าน" aria-label="แสดงหรือซ่อนรหัสผ่าน">
+              <svg id="eyeIconOpen" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              <svg id="eyeIconClosed" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                <line x1="1" y1="1" x2="23" y2="23"></line>
+              </svg>
+            </button>
+          </div>
+          <div class="hint">สอบถามรหัสจากเจ้าหน้าที่ธุรการ</div>
+        </div>
+        <div class="field">
+          <label for="noteId">ตำแหน่ง</label>
+          <input type="text" id="noteId" placeholder="กรอกตำแหน่ง" />
+        </div>
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label for="watermarkDate">วันที่บนลายน้ำ *</label>
+          <div class="date-wrap">
+            <input type="text" id="watermarkDate" placeholder="เช่น 23 ธ.ค. 69" />
+            <div class="date-btn" id="calendarBtn" title="เลือกวันที่จากปฏิทิน" aria-label="เลือกวันที่จากปฏิทิน">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+              </svg>
+              <input type="date" id="datePicker" aria-label="ปฏิทินเลือกวันที่" />
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <label>ตำแหน่งวันที่ลายน้ำ</label>
+          <div class="segmented" role="group" aria-label="ตำแหน่งลายน้ำ">
+            <button type="button" id="posRight" class="active">ขวาล่าง</button>
+            <button type="button" id="posLeft">ซ้ายล่าง</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="notice">
+        <strong>คำแนะนำเพื่อให้ตัดพื้นหลังคมกริบ:</strong> ระบบใช้ AI ความละเอียดสูงตัดขอบให้คม (โหลดโมเดลครั้งแรกใช้เวลา ~10–20 วินาที รูปถัดไปจะเร็วขึ้น) ยืนถ่ายในที่แสงสว่างเพียงพอและไม่ยืนชิดเงาจนเกินไป
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;margin-top:10px;">
+        <button type="button" class="link-btn" id="clearDraftBtn" style="color:var(--muted);">ล้างข้อมูลที่บันทึกค้างไว้</button>
+      </div>
+
+      <div class="actions" style="margin-top:10px;">
+        <button type="button" class="btn btn-primary" id="toStep2">ถัดไป: อัปโหลดรูป 4 มุม →</button>
+      </div>
+    </section>
+
+    <!-- STEP 2: 4 Photos -->
+    <section class="card hidden" id="step2">
+      <h2 class="card-title">2. ถ่ายหรือเลือกรูปให้ครบ 4 มุม</h2>
+      <p class="card-sub">ระบบจะตัดพื้นหลังเป็นสีขาวและประทับวันที่ <strong id="labelDatePreview">1 ธ.ค. 69</strong> ให้อัตโนมัติทันทีที่เลือกรูป</p>
+
+      <div class="slot-grid" id="slotGrid"></div>
+
+      <div id="step2Error" class="notice err hidden" style="margin-top: 14px;"></div>
+
+      <div class="actions">
+        <button type="button" class="btn btn-secondary" id="backToStep1">← ย้อนกลับ</button>
+        <button type="button" class="btn btn-primary" id="toStep3" disabled>ตรวจสอบรูปทั้งหมด (0/4) →</button>
+      </div>
+    </section>
+
+    <!-- STEP 3: Review & Submit -->
+    <section class="card hidden" id="step3">
+      <h2 class="card-title">3. ตรวจสอบรูปก่อนส่ง</h2>
+      <p class="card-sub">แตะที่รูปเพื่อขยายดูรายละเอียด หากมุมใดไม่ชัดเจนกด "ย้อนกลับ" เพื่อถ่ายใหม่ได้</p>
+
+      <div class="review-meta" id="reviewMeta"></div>
+      <div class="review-grid" id="reviewGrid"></div>
+
+      <div class="progress-wrap hidden" id="progressWrap">
+        <div class="progress-label">
+          <span id="progressText">กำลังเตรียมส่ง...</span>
+          <span id="progressPct">0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+
+      <div id="submitError" class="notice err hidden" style="margin-top: 14px;"></div>
+
+      <div class="actions" id="step3Actions">
+        <button type="button" class="btn btn-secondary" id="backToStep2">← แก้ไขรูป</button>
+        <button type="button" class="btn btn-primary" id="submitBtn">ยืนยันและส่งข้อมูล 4 รูป</button>
+      </div>
+    </section>
+
+    <!-- STEP 4: Success -->
+    <section class="card hidden" id="step4">
+      <div class="success-box">
+        <div class="success-icon">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        </div>
+        <h2 class="card-title" style="font-size: 22px;">ส่งภาพถ่ายเรียบร้อยแล้ว</h2>
+        <p class="card-sub" style="margin-bottom: 6px;">กรุณาแคปหน้าจอนี้เก็บไว้เป็นหลักฐานการส่งข้อมูล</p>
+
+        <div class="receipt" id="receiptBox"></div>
+
+        <button type="button" class="btn btn-secondary" id="startOverBtn" style="width: 100%;">
+          ส่งข้อมูลกำลังพลท่านถัดไป
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Image Zoom Modal -->
+  <div class="modal hidden" id="zoomModal" role="dialog" aria-modal="true">
+    <div class="modal-content">
+      <div class="modal-head">
+        <span id="modalTitle">ภาพตัวอย่าง</span>
+        <button type="button" id="closeModal">ปิด</button>
+      </div>
+      <div class="modal-body">
+        <img id="modalImg" src="" alt="ภาพขยาย" />
+      </div>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+
+  <footer>
+    ระบบส่งภาพถ่ายรอยสักสำหรับบันทึกข้อมูล PDX • พัฒนาโดย <strong>ส.อ. ศิริโรจน์ คุณรักษา</strong>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // ตั้งค่าผู้ดูแลระบบ: นำ Web App URL ที่ได้จาก Google Apps Script มาวางตรงนี้
+    // =========================================================================
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbyLvnv3VSSKWGbZ3FPBs5cVnCkGLWZbQLX6LSQOLF5gKy7R5iXBRHVrDij3b6HGkqKf_A/exec";
+    const MAX_DIM = 1200;       // ความยาวด้านกว้าง/สูงสูงสุดของรูป (พิกเซล)
+    const JPEG_QUALITY = 0.85;  // คุณภาพไฟล์ JPEG (0.85 = ชัดและขนาดไฟล์เบา)
+
+    const SLOTS = [
+      { key: "front", label: "ด้านหน้า", file: "หน้า.jpg", guide: "หันหน้าตรง เห็นรอยสักช่วงลำตัว/แขนชัด" },
+      { key: "back",  label: "ด้านหลัง", file: "หลัง.jpg", guide: "หันหลังตรง ถ่ายให้เห็นเต็มแผ่นหลัง" },
+      { key: "left",  label: "ด้านซ้าย", file: "ซ้าย.jpg", guide: "หันข้างซ้ายตรง ช่วงไหล่และแขนชัด" },
+      { key: "right", label: "ด้านขวา",  file: "ขวา.jpg",  guide: "หันข้างขวาตรง ช่วงไหล่และแขนชัด" }
+    ];
+
+    const state = {
+      fullName: "",
+      unitPin: "",
+      noteId: "",
+      watermarkDate: "1 ธ.ค. 69",
+      watermarkPos: "right", // "right" | "left"
+      photos: {} // key -> { rawCanvas, cutCanvas, finalDataUrl, originalDataUrl, skipCut, showBefore, processing }
+    };
+
+    let segmenter = null;
+    let segmenterFailed = false;
+    let pendingResolver = null;
+
+    // Elements
+    const $ = (id) => document.getElementById(id);
+    const toastEl = $("toast");
+    let toastTimer = null;
+
+    function showToast(msg, duration = 3200) {
+      toastEl.textContent = msg;
+      toastEl.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.add("hidden"), duration);
+    }
+
+    function isGasConfigured() {
+      return GAS_URL && GAS_URL.startsWith("https://script.google.com/");
+    }
+
+    if (!isGasConfigured()) {
+      $("configWarn").classList.remove("hidden");
+    }
+
+    // Navigation
+    function goStep(stepNum) {
+      state.currentStep = stepNum;
+      if (stepNum < 4) saveDraftMeta();
+      [1, 2, 3, 4].forEach((n) => {
+        $("step" + n).classList.toggle("hidden", n !== stepNum);
+        const nav = $("navStep" + n);
+        if (nav) {
+          nav.classList.toggle("active", n === stepNum || (stepNum === 4 && n === 3));
+          nav.classList.toggle("done", n < stepNum || stepNum === 4);
+        }
+      });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // Step 1 controls
+    $("posRight").addEventListener("click", () => {
+      state.watermarkPos = "right";
+      $("posRight").classList.add("active");
+      $("posLeft").classList.remove("active");
+      rerenderAllWatermarks();
+    });
+
+    $("posLeft").addEventListener("click", () => {
+      state.watermarkPos = "left";
+      $("posLeft").classList.add("active");
+      $("posRight").classList.remove("active");
+      rerenderAllWatermarks();
+    });
+
+    $("toStep2").addEventListener("click", () => {
+      const name = $("fullName").value.trim();
+      const pin = $("unitPin").value.trim();
+      const dateStr = $("watermarkDate").value.trim();
+      if (!name) {
+        showToast("กรุณากรอก ยศ – ชื่อ – สกุล ก่อนครับ");
+        $("fullName").focus();
+        return;
+      }
+      if (!pin) {
+        showToast("กรุณากรอกรหัสส่งงานของหน่วยก่อนครับ");
+        $("unitPin").focus();
+        return;
+      }
+      if (!dateStr) {
+        showToast("กรุณากรอกวันที่บนลายน้ำครับ");
+        $("watermarkDate").focus();
+        return;
+      }
+      state.fullName = name;
+      state.unitPin = pin;
+      state.noteId = $("noteId").value.trim();
+      const dateChanged = state.watermarkDate !== dateStr;
+      state.watermarkDate = dateStr;
+      $("labelDatePreview").textContent = dateStr;
+      if (dateChanged) rerenderAllWatermarks();
+      goStep(2);
+    });
+
+    $("backToStep1").addEventListener("click", () => goStep(1));
+    $("backToStep2").addEventListener("click", () => goStep(2));
+
+    $("toStep3").addEventListener("click", () => {
+      const missing = SLOTS.filter((s) => !state.photos[s.key]?.finalDataUrl);
+      if (missing.length > 0) {
+        const err = $("step2Error");
+        err.textContent = "กรุณาอัปโหลดรูปให้ครบทั้ง 4 มุมก่อนครับ (ยังขาด: " + missing.map((m) => m.label).join(", ") + ")";
+        err.classList.remove("hidden");
+        return;
+      }
+      $("step2Error").classList.add("hidden");
+      renderReview();
+      goStep(3);
+    });
+
+    // Build 4 photo slots
+    function initSlotGrid() {
+      const grid = $("slotGrid");
+      grid.innerHTML = "";
+      SLOTS.forEach((slot) => {
+        const card = document.createElement("div");
+        card.className = "slot-card";
+        card.id = "card_" + slot.key;
+        card.innerHTML = `
+          <div class="slot-head">
+            <span class="slot-name">${slot.label}</span>
+            <span class="slot-status" id="status_${slot.key}">รอรูปภาพ</span>
+          </div>
+          <div class="preview-box" id="box_${slot.key}" title="แตะเพื่อดูรูปขยาย">
+            <svg class="placeholder-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+              <circle cx="12" cy="13" r="4"></circle>
+            </svg>
+            <div class="placeholder-text">${slot.guide}</div>
+          </div>
+          <input type="file" accept="image/*" capture="environment" class="hidden" id="cam_${slot.key}" />
+          <input type="file" accept="image/*" class="hidden" id="gal_${slot.key}" />
+          <div class="slot-btns">
+            <button type="button" class="btn btn-primary btn-sm" id="btnCam_${slot.key}">ถ่ายรูป</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnGal_${slot.key}">เลือกรูป</button>
+          </div>
+          <div class="slot-tools hidden" id="tools_${slot.key}">
+            <label class="toggle-label">
+              <input type="checkbox" id="skip_${slot.key}" />
+              <span>ไม่ตัดพื้นหลัง</span>
+            </label>
+            <button type="button" class="link-btn" id="compare_${slot.key}">ดูภาพเดิม</button>
+          </div>
+        `;
+        grid.appendChild(card);
+
+        $("btnCam_" + slot.key).addEventListener("click", () => $("cam_" + slot.key).click());
+        $("btnGal_" + slot.key).addEventListener("click", () => $("gal_" + slot.key).click());
+
+        const onFile = (e) => {
+          const file = e.target.files?.[0];
+          if (file) handleImageUpload(slot.key, file);
+          e.target.value = "";
+        };
+        $("cam_" + slot.key).addEventListener("change", onFile);
+        $("gal_" + slot.key).addEventListener("change", onFile);
+
+        $("box_" + slot.key).addEventListener("click", () => {
+          const p = state.photos[slot.key];
+          if (!p?.finalDataUrl) return;
+          openZoom(slot.label, p.showBefore ? p.originalDataUrl : p.finalDataUrl);
+        });
+
+        $("skip_" + slot.key).addEventListener("change", async (e) => {
+          const p = state.photos[slot.key];
+          if (!p) return;
+          p.skipCut = e.target.checked;
+          p.showBefore = false;
+          $("compare_" + slot.key).textContent = "ดูภาพเดิม";
+          await rebuildSlotOutput(slot.key);
+        });
+
+        $("compare_" + slot.key).addEventListener("click", () => {
+          const p = state.photos[slot.key];
+          if (!p) return;
+          p.showBefore = !p.showBefore;
+          $("compare_" + slot.key).textContent = p.showBefore ? "ดูภาพที่แต่งแล้ว" : "ดูภาพเดิม";
+          updateSlotPreviewUI(slot.key);
+        });
+      });
+    }
+
+    // Wait briefly if ES module is still loading on slow network
+    async function waitForImgly(timeoutMs = 15000) {
+      if (typeof window.imglyRemoveBackground === "function") {
+        return window.imglyRemoveBackground;
+      }
+      const start = Date.now();
+      while (Date.now() - start < timeoutMs) {
+        await new Promise((r) => setTimeout(r, 200));
+        if (typeof window.imglyRemoveBackground === "function") {
+          return window.imglyRemoveBackground;
+        }
+      }
+      return null;
+    }
+
+    function loadImageFromFile(file) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          resolve(img);
+        };
+        img.onerror = (err) => {
+          URL.revokeObjectURL(url);
+          reject(err);
+        };
+        img.src = url;
+      });
+    }
+
+    function drawResizedCanvas(img) {
+      let w = img.naturalWidth || img.width;
+      let h = img.naturalHeight || img.height;
+      const scale = Math.min(1, MAX_DIM / Math.max(w, h));
+      w = Math.round(w * scale);
+      h = Math.round(h * scale);
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      return canvas;
+    }
+
+    // High-precision background removal using @imgly/background-removal (ISNet/U2Net)
+    let aiQueue = Promise.resolve();
+    let activeAiSlotKey = null;
+    function removeBackgroundToWhite(sourceCanvas, slotKey) {
+      const task = aiQueue.then(() => _runRemoveBackground(sourceCanvas, slotKey));
+      aiQueue = task.catch(() => {});
+      return task;
+    }
+
+    async function _runRemoveBackground(sourceCanvas, slotKey) {
+      const removeBg = await waitForImgly();
+      if (!removeBg) {
+        console.warn("imgly library unavailable");
+        return null;
+      }
+      activeAiSlotKey = slotKey;
+      try {
+        // Convert canvas to PNG Blob for best edge fidelity
+        const inputBlob = await new Promise((resolve) =>
+          sourceCanvas.toBlob((b) => resolve(b), "image/png")
+        );
+
+        const resultBlob = await removeBg(inputBlob, {
+          model: "isnet_fp16",
+          output: { format: "image/png", quality: 1 },
+          progress: (key, current, total) => {
+            const targetKey = activeAiSlotKey;
+            if (!total || !targetKey) return;
+            const pct = Math.min(100, Math.round((current / total) * 100));
+            if (key.includes("fetch")) {
+              setSlotProcessing(targetKey, true, `กำลังโหลดโมเดล AI ครั้งแรก ${pct}%`);
+            } else {
+              setSlotProcessing(targetKey, true, `กำลังตัดพื้นหลังคมชัด ${pct}%`);
+            }
+          }
+        });
+
+        const imgUrl = URL.createObjectURL(resultBlob);
+        const cutImg = await new Promise((resolve, reject) => {
+          const im = new Image();
+          im.onload = () => {
+            URL.revokeObjectURL(imgUrl);
+            resolve(im);
+          };
+          im.onerror = (err) => {
+            URL.revokeObjectURL(imgUrl);
+            reject(err);
+          };
+          im.src = imgUrl;
+        });
+
+        const w = sourceCanvas.width;
+        const h = sourceCanvas.height;
+        const outCanvas = document.createElement("canvas");
+        outCanvas.width = w;
+        outCanvas.height = h;
+        const oCtx = outCanvas.getContext("2d");
+
+        // Soft Studio White gradient (natural lighting, still passes white background checks)
+        const grad = oCtx.createRadialGradient(
+          w * 0.5, h * 0.42, Math.min(w, h) * 0.12,
+          w * 0.5, h * 0.5, Math.max(w, h) * 0.78
+        );
+        grad.addColorStop(0, "#ffffff");
+        grad.addColorStop(0.7, "#fafbfc");
+        grad.addColorStop(1, "#f1f3f6");
+        oCtx.fillStyle = grad;
+        oCtx.fillRect(0, 0, w, h);
+
+        // Subtle studio drop shadow behind the subject so edges blend naturally
+        oCtx.save();
+        oCtx.shadowColor = "rgba(15, 23, 42, 0.16)";
+        oCtx.shadowBlur = Math.max(12, Math.round(Math.min(w, h) * 0.022));
+        oCtx.shadowOffsetX = 0;
+        oCtx.shadowOffsetY = Math.max(4, Math.round(h * 0.006));
+        oCtx.drawImage(cutImg, 0, 0, w, h);
+        oCtx.restore();
+
+        // Crisp foreground pass with very gentle anti-alias smoothing
+        oCtx.drawImage(cutImg, 0, 0, w, h);
+        return outCanvas;
+      } catch (err) {
+        console.warn("Background removal fallback:", err);
+        return null;
+      } finally {
+        if (activeAiSlotKey === slotKey) {
+          activeAiSlotKey = null;
+        }
+      }
+    }
+
+    function applyDateWatermark(baseCanvas, dateText, position) {
+      const w = baseCanvas.width;
+      const h = baseCanvas.height;
+      const out = document.createElement("canvas");
+      out.width = w;
+      out.height = h;
+      const ctx = out.getContext("2d");
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(baseCanvas, 0, 0, w, h);
+
+      if (dateText) {
+        const fontSize = Math.max(26, Math.round(Math.min(w, h) * 0.062));
+        ctx.font = `700 ${fontSize}px "Sarabun", "TH Sarabun New", "TH SarabunPSK", sans-serif`;
+        ctx.textBaseline = "middle";
+
+        const padX = Math.round(fontSize * 0.55);
+        const padY = Math.round(fontSize * 0.3);
+        const margin = Math.round(Math.min(w, h) * 0.035);
+        const metrics = ctx.measureText(dateText);
+        const boxW = metrics.width + padX * 2;
+        const boxH = fontSize + padY * 2;
+
+        const x = position === "left" ? margin : w - boxW - margin;
+        const y = h - boxH - margin;
+        const r = Math.round(fontSize * 0.28);
+
+        // Plain crisp black text watermark (no border, no box)
+        ctx.save();
+        ctx.fillStyle = "#000000";
+        ctx.fillText(dateText, x + padX, y + boxH / 2 + 1);
+        ctx.restore();
+      }
+
+      return out.toDataURL("image/jpeg", JPEG_QUALITY);
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function setSlotProcessing(key, isLoading, text = "กำลังตัดพื้นหลัง...") {
+      const box = $("box_" + key);
+      let ov = box.querySelector(".processing-overlay");
+      if (isLoading) {
+        if (!ov) {
+          ov = document.createElement("div");
+          ov.className = "processing-overlay";
+          box.appendChild(ov);
+        }
+        ov.innerHTML = `<div class="spinner"></div><span>${text}</span>`;
+      } else if (ov) {
+        ov.remove();
+      }
+    }
+
+    async function handleImageUpload(key, file) {
+      try {
+        setSlotProcessing(key, true, "กำลังโหลดรูปภาพ...");
+        const img = await loadImageFromFile(file);
+        const rawCanvas = drawResizedCanvas(img);
+        const originalDataUrl = rawCanvas.toDataURL("image/jpeg", 0.8);
+
+        state.photos[key] = {
+          rawCanvas,
+          cutCanvas: null,
+          originalDataUrl,
+          finalDataUrl: null,
+          skipCut: false,
+          showBefore: false
+        };
+
+        $("skip_" + key).checked = false;
+        $("compare_" + key).textContent = "ดูภาพเดิม";
+
+        setSlotProcessing(key, true, "กำลังตัดพื้นหลังขาว...");
+        const cutCanvas = await removeBackgroundToWhite(rawCanvas, key);
+        if (cutCanvas) {
+          state.photos[key].cutCanvas = cutCanvas;
+        } else {
+          state.photos[key].skipCut = true;
+          $("skip_" + key).checked = true;
+          showToast("ไม่สามารถตัดพื้นหลังอัตโนมัติได้ ใช้ภาพเดิมพร้อมใส่วันที่แทนครับ");
+        }
+
+        await rebuildSlotOutput(key);
+        $("tools_" + key).classList.remove("hidden");
+      } catch (err) {
+        console.error(err);
+        showToast("เกิดข้อผิดพลาดในการอ่านไฟล์รูป กรุณาลองใหม่อีกครั้ง");
+      } finally {
+        setSlotProcessing(key, false);
+        updateReadyCount();
+      }
+    }
+
+    async function rebuildSlotOutput(key) {
+      const p = state.photos[key];
+      if (!p) return;
+      if (!p.skipCut && !p.cutCanvas) {
+        setSlotProcessing(key, true, "กำลังตัดพื้นหลังขาว...");
+        const cutCanvas = await removeBackgroundToWhite(p.rawCanvas, key);
+        setSlotProcessing(key, false);
+        if (cutCanvas) {
+          p.cutCanvas = cutCanvas;
+        } else {
+          p.skipCut = true;
+          $("skip_" + key).checked = true;
+          showToast("ไม่พบโมเดลตัดพื้นหลัง ใช้ภาพเดิมแทนครับ");
+        }
+      }
+      const base = p.skipCut ? p.rawCanvas : (p.cutCanvas || p.rawCanvas);
+      p.finalDataUrl = applyDateWatermark(base, state.watermarkDate, state.watermarkPos);
+      updateSlotPreviewUI(key);
+      updateReadyCount();
+      saveDraftPhoto(key);
+    }
+
+    function rerenderAllWatermarks() {
+      SLOTS.forEach((s) => {
+        if (state.photos[s.key]) {
+          const p = state.photos[s.key];
+          const base = p.skipCut ? p.rawCanvas : (p.cutCanvas || p.rawCanvas);
+          p.finalDataUrl = applyDateWatermark(base, state.watermarkDate, state.watermarkPos);
+          updateSlotPreviewUI(s.key);
+        }
+      });
+    }
+
+    function updateSlotPreviewUI(key) {
+      const p = state.photos[key];
+      const box = $("box_" + key);
+      const card = $("card_" + key);
+      const status = $("status_" + key);
+      if (!p?.finalDataUrl) return;
+
+      const src = p.showBefore ? p.originalDataUrl : p.finalDataUrl;
+      let img = box.querySelector("img");
+      if (!img) {
+        box.innerHTML = "";
+        img = document.createElement("img");
+        box.appendChild(img);
+      }
+      img.src = src;
+      card.classList.add("ready");
+      status.textContent = p.skipCut ? "พร้อมส่ง (ภาพเดิม)" : "ตัดพื้นหลังแล้ว";
+    }
+
+    function updateReadyCount() {
+      const count = SLOTS.filter((s) => state.photos[s.key]?.finalDataUrl).length;
+      const btn = $("toStep3");
+      btn.textContent = `ตรวจสอบรูปทั้งหมด (${count}/4) →`;
+      btn.disabled = count < 4;
+      if (count === 4) $("step2Error").classList.add("hidden");
+    }
+
+    // Review screen
+    function renderReview() {
+      $("reviewMeta").innerHTML = `
+        <div><strong>ยศ – ชื่อ – สกุล</strong>${escapeHtml(state.fullName)}</div>
+        <div><strong>วันที่บนลายน้ำ</strong>${escapeHtml(state.watermarkDate)} (${state.watermarkPos === "left" ? "ซ้ายล่าง" : "ขวาล่าง"})</div>
+        ${state.noteId ? `<div><strong>ตำแหน่ง</strong>${escapeHtml(state.noteId)}</div>` : ""}
+        <div><strong>จำนวนรูป</strong>4 มุม (ซ้าย ขวา หน้า หลัง)</div>
+      `;
+
+      const grid = $("reviewGrid");
+      grid.innerHTML = "";
+      SLOTS.forEach((slot) => {
+        const p = state.photos[slot.key];
+        const div = document.createElement("div");
+        div.className = "review-item";
+        div.innerHTML = `
+          <img src="${p.finalDataUrl}" alt="${slot.label}" />
+          <div class="cap">${slot.label}</div>
+        `;
+        div.addEventListener("click", () => openZoom(slot.label, p.finalDataUrl));
+        grid.appendChild(div);
+      });
+
+      $("submitError").classList.add("hidden");
+      $("progressWrap").classList.add("hidden");
+      $("submitBtn").disabled = false;
+      $("backToStep2").disabled = false;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    // Submit sequentially (1 photo per request to avoid timeouts)
+    $("submitBtn").addEventListener("click", async () => {
+      const errBox = $("submitError");
+      errBox.classList.add("hidden");
+
+      if (!isGasConfigured()) {
+        errBox.innerHTML = "ยังไม่ได้ตั้งค่าลิงก์ <code>GAS_URL</code> ในไฟล์ <code>index.html</code> จึงไม่สามารถส่งเข้า Google Drive ได้ (กรุณาดูขั้นตอนในคู่มือติดตั้ง)";
+        errBox.classList.remove("hidden");
+        return;
+      }
+
+      const submitBtn = $("submitBtn");
+      const backBtn = $("backToStep2");
+      submitBtn.disabled = true;
+      backBtn.disabled = true;
+      $("progressWrap").classList.remove("hidden");
+
+      const submissionId = "PDX-" + Date.now().toString(36).toUpperCase().slice(-6);
+      const uploadedLinks = {};
+      let folderUrl = "";
+
+      try {
+        for (let i = 0; i < SLOTS.length; i++) {
+          const slot = SLOTS[i];
+          const p = state.photos[slot.key];
+          const pct = Math.round((i / SLOTS.length) * 100);
+          $("progressText").textContent = `กำลังส่งรูปที่ ${i + 1}/4 (${slot.label})...`;
+          $("progressPct").textContent = `${pct}%`;
+          $("progressFill").style.width = `${pct}%`;
+
+          const payload = {
+            pin: state.unitPin,
+            submissionId,
+            fullName: state.fullName,
+            noteId: state.noteId,
+            watermarkDate: state.watermarkDate,
+            angleKey: slot.key,
+            angleLabel: slot.label,
+            fileName: slot.file,
+            imageBase64: p.finalDataUrl,
+            isFinal: i === SLOTS.length - 1,
+            photoIndex: i + 1,
+            totalPhotos: SLOTS.length
+          };
+
+          // ส่งแบบ text/plain เพื่อเลี่ยงปัญหา CORS preflight กับ Google Apps Script
+          const res = await fetch(GAS_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify(payload)
+          });
+
+          if (!res.ok) {
+            throw new Error("การเชื่อมต่อเซิร์ฟเวอร์ขัดข้อง (HTTP " + res.status + ")");
+          }
+          const data = await res.json();
+          if (!data.ok) {
+            throw new Error(data.error || "บันทึกไม่สำเร็จ");
+          }
+          uploadedLinks[slot.key] = data.fileUrl || "";
+          if (data.folderUrl) folderUrl = data.folderUrl;
+        }
+
+        $("progressText").textContent = "ส่งครบทั้ง 4 รูปเรียบร้อย!";
+        $("progressPct").textContent = "100%";
+        $("progressFill").style.width = "100%";
+
+        const nowTh = new Date().toLocaleString("th-TH", {
+          dateStyle: "medium",
+          timeStyle: "short"
+        });
+
+        $("receiptBox").innerHTML = `
+          <div class="receipt-row"><span>รหัสอ้างอิง</span><span>${submissionId}</span></div>
+          <div class="receipt-row"><span>ยศ – ชื่อ – สกุล</span><span>${escapeHtml(state.fullName)}</span></div>
+          ${state.noteId ? `<div class="receipt-row"><span>ตำแหน่ง</span><span>${escapeHtml(state.noteId)}</span></div>` : ""}
+          <div class="receipt-row"><span>วันที่ลายน้ำ</span><span>${escapeHtml(state.watermarkDate)}</span></div>
+          <div class="receipt-row"><span>จำนวนภาพ</span><span>4 รูป (หน้า / หลัง / ซ้าย / ขวา)</span></div>
+          <div class="receipt-row"><span>เวลาที่ส่ง</span><span>${nowTh}</span></div>
+        `;
+
+        await clearAllDrafts();
+        setTimeout(() => goStep(4), 350);
+      } catch (err) {
+        console.error(err);
+        errBox.textContent = "ส่งไม่สำเร็จ: " + (err.message || "กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่");
+        errBox.classList.remove("hidden");
+        submitBtn.disabled = false;
+        backBtn.disabled = false;
+      }
+    });
+
+    // Start over
+    $("startOverBtn").addEventListener("click", async () => {
+      state.photos = {};
+      $("fullName").value = "";
+      $("noteId").value = "";
+      await clearAllDrafts();
+      initSlotGrid();
+      updateReadyCount();
+      goStep(1);
+    });
+
+    // Zoom modal
+    function openZoom(title, src) {
+      $("modalTitle").textContent = title;
+      $("modalImg").src = src;
+      $("zoomModal").classList.remove("hidden");
+    }
+
+    $("closeModal").addEventListener("click", () => $("zoomModal").classList.add("hidden"));
+    $("zoomModal").addEventListener("click", (e) => {
+      if (e.target === $("zoomModal")) $("zoomModal").classList.add("hidden");
+    });
+
+    // Auto-fill today's date in Thai short format + calendar picker sync
+    const THAI_MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+    function formatThaiShortDate(d) {
+      const day = d.getDate();
+      const month = THAI_MONTHS[d.getMonth()];
+      const beYear = String((d.getFullYear() + 543) % 100).padStart(2, "0");
+      return `${day} ${month} ${beYear}`;
+    }
+    function toIsoDate(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+    (function initTodayDate() {
+      const today = new Date();
+      const thToday = formatThaiShortDate(today);
+      $("datePicker").value = toIsoDate(today);
+      $("watermarkDate").value = thToday;
+      state.watermarkDate = thToday;
+      $("labelDatePreview").textContent = thToday;
+    })();
+
+    $("datePicker").addEventListener("change", (e) => {
+      const val = e.target.value;
+      if (!val) return;
+      const [y, m, d] = val.split("-").map(Number);
+      const chosen = new Date(y, m - 1, d);
+      const thDate = formatThaiShortDate(chosen);
+      $("watermarkDate").value = thDate;
+      state.watermarkDate = thDate;
+      $("labelDatePreview").textContent = thDate;
+      rerenderAllWatermarks();
+    });
+
+    // Click handler strictly for calendar button (Chrome desktop fallback)
+    $("calendarBtn").addEventListener("click", (e) => {
+      if (e.target.id === "datePicker") return;
+      const picker = $("datePicker");
+      if (typeof picker.showPicker === "function") {
+        try { picker.showPicker(); } catch (_) {}
+      }
+    });
+
+    // Toggle password visibility for unit PIN
+    $("togglePinBtn").addEventListener("click", () => {
+      const input = $("unitPin");
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      $("eyeIconOpen").classList.toggle("hidden", show);
+      $("eyeIconClosed").classList.toggle("hidden", !show);
+    });
+
+    // Preload Sarabun font so canvas watermark uses TH Sarabun style immediately
+    if (document.fonts && document.fonts.load) {
+      document.fonts.load('700 40px "Sarabun"').catch(() => {});
+    }
+
+
+    // =========================================================================
+    // Auto-Save / Restore Draft (localStorage + IndexedDB)
+    // =========================================================================
+    const DRAFT_META_KEY = "pdx_tattoo_draft_meta_v1";
+    const IDB_NAME = "pdx_tattoo_draft_db";
+    const IDB_STORE = "photos";
+
+    function openDraftDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) return reject(new Error("No IndexedDB"));
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function saveDraftMeta() {
+      try {
+        const meta = {
+          fullName: $("fullName").value,
+          unitPin: $("unitPin").value,
+          noteId: $("noteId").value,
+          watermarkDate: $("watermarkDate").value,
+          dateIso: $("datePicker").value,
+          watermarkPos: state.watermarkPos,
+          currentStep: state.currentStep || 1
+        };
+        localStorage.setItem(DRAFT_META_KEY, JSON.stringify(meta));
+      } catch (_) {}
+    }
+
+    async function saveDraftPhoto(key) {
+      const p = state.photos[key];
+      if (!p?.finalDataUrl) return;
+      try {
+        const db = await openDraftDB();
+        const tx = db.transaction(IDB_STORE, "readwrite");
+        tx.objectStore(IDB_STORE).put({
+          originalDataUrl: p.originalDataUrl,
+          cutDataUrl: p.cutCanvas ? p.cutCanvas.toDataURL("image/png") : null,
+          finalDataUrl: p.finalDataUrl,
+          skipCut: Boolean(p.skipCut)
+        }, key);
+      } catch (_) {}
+    }
+
+    async function clearAllDrafts() {
+      try { localStorage.removeItem(DRAFT_META_KEY); } catch (_) {}
+      try {
+        const db = await openDraftDB();
+        const tx = db.transaction(IDB_STORE, "readwrite");
+        tx.objectStore(IDB_STORE).clear();
+      } catch (_) {}
+    }
+
+    function dataUrlToCanvas(dataUrl) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement("canvas");
+          c.width = img.naturalWidth || img.width;
+          c.height = img.naturalHeight || img.height;
+          const ctx = c.getContext("2d");
+          ctx.drawImage(img, 0, 0);
+          resolve(c);
+        };
+        img.onerror = reject;
+        img.src = dataUrl;
+      });
+    }
+
+    async function restoreDraftIfAny() {
+      let restoredAny = false;
+      try {
+        const raw = localStorage.getItem(DRAFT_META_KEY);
+        if (raw) {
+          const meta = JSON.parse(raw);
+          if (meta.fullName) { $("fullName").value = meta.fullName; state.fullName = meta.fullName; restoredAny = true; }
+          if (meta.unitPin) { $("unitPin").value = meta.unitPin; state.unitPin = meta.unitPin; restoredAny = true; }
+          if (meta.noteId) { $("noteId").value = meta.noteId; state.noteId = meta.noteId; restoredAny = true; }
+          if (meta.watermarkDate) {
+            $("watermarkDate").value = meta.watermarkDate;
+            state.watermarkDate = meta.watermarkDate;
+            $("labelDatePreview").textContent = meta.watermarkDate;
+          }
+          if (meta.dateIso) $("datePicker").value = meta.dateIso;
+          if (meta.watermarkPos === "left") {
+            state.watermarkPos = "left";
+            $("posLeft").classList.add("active");
+            $("posRight").classList.remove("active");
+          }
+        }
+
+        const db = await openDraftDB();
+        const tx = db.transaction(IDB_STORE, "readonly");
+        const store = tx.objectStore(IDB_STORE);
+
+        for (const slot of SLOTS) {
+          const saved = await new Promise((resolve) => {
+            const r = store.get(slot.key);
+            r.onsuccess = () => resolve(r.result || null);
+            r.onerror = () => resolve(null);
+          });
+          if (saved && saved.finalDataUrl) {
+            const rawCanvas = await dataUrlToCanvas(saved.originalDataUrl);
+            const cutCanvas = saved.cutDataUrl ? await dataUrlToCanvas(saved.cutDataUrl) : null;
+            state.photos[slot.key] = {
+              rawCanvas,
+              cutCanvas,
+              originalDataUrl: saved.originalDataUrl,
+              finalDataUrl: saved.finalDataUrl,
+              skipCut: Boolean(saved.skipCut),
+              showBefore: false
+            };
+            $("skip_" + slot.key).checked = Boolean(saved.skipCut);
+            $("tools_" + slot.key).classList.remove("hidden");
+            updateSlotPreviewUI(slot.key);
+            restoredAny = true;
+          }
+        }
+        updateReadyCount();
+
+        if (raw) {
+          const meta = JSON.parse(raw);
+          const targetStep = Number(meta.currentStep || 1);
+          const readyCount = SLOTS.filter((s) => state.photos[s.key]?.finalDataUrl).length;
+          if (targetStep === 3 && readyCount === 4) {
+            renderReview();
+            goStep(3);
+          } else if (targetStep === 2 && state.fullName && state.unitPin) {
+            goStep(2);
+          }
+        }
+
+        if (restoredAny) {
+          showToast("กู้คืนข้อมูลล่าสุดที่ยังไม่ส่งเรียบร้อยแล้ว");
+        }
+      } catch (err) {
+        console.warn("Restore draft error:", err);
+      }
+    }
+
+    // Bind live auto-save on text inputs and controls
+    ["fullName", "unitPin", "noteId", "watermarkDate"].forEach((id) => {
+      $(id).addEventListener("input", saveDraftMeta);
+    });
+    $("posRight").addEventListener("click", saveDraftMeta);
+    $("posLeft").addEventListener("click", saveDraftMeta);
+    $("datePicker").addEventListener("change", saveDraftMeta);
+
+    $("clearDraftBtn").addEventListener("click", async () => {
+      state.photos = {};
+      $("fullName").value = "";
+      $("unitPin").value = "";
+      $("noteId").value = "";
+      await clearAllDrafts();
+      initSlotGrid();
+      updateReadyCount();
+      showToast("ล้างข้อมูลร่างเรียบร้อยแล้ว");
+    });
+
+    initSlotGrid();
+    restoreDraftIfAny();
+  </script>
+</body>
+</html>
